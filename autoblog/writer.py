@@ -1,0 +1,536 @@
+#!/usr/bin/env python3
+"""NextXus daily blog writer (builder side).
+
+Picks a Federation topic, writes a short AI-assisted post from the live source
+page, runs the quality gate, and on a pass opens a pull request. It never
+commits to main. Merging is the advisor's job (a different AI); see README.
+
+LLM rules (Roger, Dec 6 2026): Federation providers only, never Grok/xAI.
+The writer and the claim checker must be DIFFERENT providers.
+  - Writer:  the Federation Gatekeeper /ask chain (MiMo first), or a direct
+             MIMO_API_KEY / DEEPSEEK_API_KEY secret if set.
+  - Checker: a direct GEMINI_API_KEY or DEEPSEEK_API_KEY secret on this repo,
+             always a different provider from the writer. No checker key ->
+             the gate fails closed and nothing is published.
+Secrets are read from the environment only and never printed.
+"""
+import datetime as dt
+import html
+import json
+import os
+import random
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from html.parser import HTMLParser
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+AB = ROOT / "autoblog"
+POSTS = ROOT / "posts"
+TEMPLATE_POST = POSTS / "look-up-in-december.html"
+BLOG_BASE = "https://next-xus.net/nextxus-blog/"
+GATEKEEPER = os.getenv("GATEKEEPER_URL", "https://federation-gatekeeper.onrender.com")
+UA = "Mozilla/5.0 (NextXus-Blog-Writer; +https://next-xus.net/nextxus-blog/)"
+CT = ZoneInfo("America/Chicago")
+
+FED_HOSTS = {"next-xus.net", "next-xus.org", "next-xus.info", "next-xus.biz"}
+# Third-party hosts allowed in a post (template footer + citations).
+ALLOW_HOSTS = {"github.com", "keywebster.gumroad.com"}
+FORBIDDEN_TEXT = [
+    re.compile(r"(?<![\w-])nextxus\.(?:online|studio|tech|org|help|space|net|info|com|biz)\b", re.I),
+    re.compile(r"next-xus\.com", re.I),
+    re.compile(r"keywebco\.github\.io", re.I),
+    re.compile(r"emergentagent|onrender\.com", re.I),
+]
+SECRETISH = re.compile(r"(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{30,})")
+MIN_WORDS, MAX_WORDS = 380, 720
+
+
+def log(msg):
+    print(f"[autoblog] {msg}", flush=True)
+
+
+# ---------------------------------------------------------------- fetching
+def fetch(url, timeout=40, data=None, headers=None, method=None):
+    h = {"User-Agent": UA}
+    h.update(headers or {})
+    req = urllib.request.Request(url, data=data, headers=h, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, r.read()
+
+
+def status_of(url):
+    for attempt in range(3):
+        try:
+            st, _ = fetch(url, timeout=25)
+            return st
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(3)
+                continue
+            return e.code
+        except Exception:
+            if attempt < 2:
+                time.sleep(3)
+                continue
+            return 0
+    return 0
+
+
+class TextExtractor(HTMLParser):
+    SKIP = {"script", "style", "nav", "footer", "header", "noscript", "svg", "form", "button", "select", "template"}
+
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.parts = []
+        self.title = ""
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.depth += 1
+        if tag == "title":
+            self._in_title = True
+        if tag in ("p", "li", "h1", "h2", "h3", "br", "div", "section", "td"):
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP and self.depth:
+            self.depth -= 1
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
+        if not self.depth:
+            self.parts.append(data)
+
+
+def page_text(url):
+    st, raw = fetch(url)
+    if st != 200:
+        raise RuntimeError(f"source {url} returned {st}")
+    p = TextExtractor()
+    p.feed(raw.decode("utf-8", "replace"))
+    text = re.sub(r"[ \t\r\f\v]+", " ", "".join(p.parts))
+    lines = [l.strip() for l in text.split("\n")]
+    lines = [l for l in lines if len(l) > 30]
+    seen, out = set(), []
+    for l in lines:
+        if l not in seen:
+            seen.add(l)
+            out.append(l)
+    return p.title.strip(), "\n".join(out)
+
+
+# ---------------------------------------------------------------- topics
+def load_json(p, default):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def pick_topic(cfg, used_ids, kind):
+    if kind == "pages":
+        pool = [p for p in cfg["pages"] if p["id"] not in used_ids]
+        if not pool:  # every page used once: allow a fresh angle on the oldest
+            pool = cfg["pages"]
+        t = random.choice(pool)
+        title, text = page_text(t["url"])
+        return {"id": t["id"], "kind": "page", "url": t["url"], "label": t["label"], "source_title": title, "source_text": text}
+    # Galactic Library entry
+    lib = cfg["library"]
+    st, raw = fetch(lib["list"], timeout=60)
+    items = json.loads(raw)
+    titles = {it.get("n"): it for it in items}
+    files = [n for n in json.loads(fetch(lib["revised_files_api"], headers=gh_headers())[1]) if n["name"].startswith("revised-") and n["name"].endswith(".json")]
+    random.shuffle(files)
+    for f in files[:12]:
+        try:
+            data = json.loads(fetch(lib["base"] + "data/" + f["name"], timeout=60)[1])
+        except Exception:
+            continue
+        keys = [k for k in data if f"lib-{k}" not in used_ids and isinstance(data[k], dict)]
+        random.shuffle(keys)
+        for k in keys:
+            rv = data[k]
+            fields = [str(rv[x]).strip() for x in ("event", "context", "worldview", "significance", "legacy") if rv.get(x)]
+            text = "\n".join(fields)
+            if len(text) < 700:
+                continue
+            meta = titles.get(k, {})
+            label = meta.get("t") or f"Library entry {k}"
+            return {"id": f"lib-{k}", "kind": "library", "url": lib["base"] + "#" + k,
+                    "check_url": lib["base"], "label": label, "source_title": f"Galactic Library entry {k}: {label}",
+                    "source_text": text, "entry": k, "date_hint": meta.get("d", ""), "region": meta.get("r", "")}
+    raise RuntimeError("no unused Galactic Library entry found")
+
+
+# ---------------------------------------------------------------- LLMs
+OPENAI_COMPAT = {
+    "mimo": ("https://api.xiaomimimo.com/v1/chat/completions", "mimo-v2.6-flash", "MIMO_API_KEY"),
+    "deepseek": ("https://api.deepseek.com/v1/chat/completions", "deepseek-chat", "DEEPSEEK_API_KEY"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.5-flash", "GEMINI_API_KEY"),
+}
+BANNED_PROVIDERS = {"grok", "xai"}
+
+
+def direct_call(name, system, user, max_tokens=1400, temperature=0.4):
+    url, model, env = OPENAI_COMPAT[name]
+    key = os.environ.get(env, "")
+    if not key:
+        raise RuntimeError(f"{env} not set")
+    body = json.dumps({"model": model, "temperature": temperature, "max_tokens": max_tokens,
+                       "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
+    st, raw = fetch(url, timeout=120, data=body, method="POST",
+                    headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    d = json.loads(raw)
+    text = (((d.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+    if not text:
+        raise RuntimeError(f"{name}: empty reply")
+    return text, f"{name}:{model}"
+
+
+def gatekeeper_call(prompt):
+    """Gatekeeper /ask (MiMo -> DeepSeek -> Gemini -> DeepAI, no Grok).
+    Words are joined with U+2060 so the gatekeeper's vault search matches
+    nothing: no private-vault text is ever mixed into a public post."""
+    # Every whitespace run becomes U+2060 (word joiner); line breaks become a
+    # joined pilcrow. The gatekeeper splits on whitespace, so the whole prompt
+    # is one search term that matches no vault file.
+    lines = [("\u2060".join(l.split())) for l in prompt.split("\n")]
+    q = "\u2060\u00b6\u2060".join(lines)
+    url = GATEKEEPER.rstrip("/") + "/ask?q=" + urllib.parse.quote(q)
+    last = None
+    for attempt in range(3):
+        try:
+            st, raw = fetch(url, timeout=200)
+            d = json.loads(raw)
+            ans = (d.get("answer") or "").strip()
+            if d.get("sources"):
+                raise RuntimeError("gatekeeper attached vault context; refusing")
+            if not ans or ans.startswith("(LLM"):
+                raise RuntimeError(ans or "empty answer")
+            try:
+                prov = json.loads(fetch(GATEKEEPER.rstrip("/") + "/status", timeout=30)[1])["llm"].get("last_provider") or "unknown"
+            except Exception:
+                prov = "unknown"
+            if prov in BANNED_PROVIDERS:
+                raise RuntimeError(f"gatekeeper answered with banned provider {prov}")
+            return ans.replace("\u2060\u00b6\u2060", "\n").replace("\u2060", " "), f"gatekeeper:{prov}"
+        except Exception as e:
+            last = e
+            log(f"gatekeeper attempt {attempt + 1} failed: {str(e)[:120]}")
+            time.sleep(10)
+    raise RuntimeError(f"gatekeeper failed: {last}")
+
+
+def writer_call(system, user):
+    for name in ("mimo", "deepseek"):
+        if os.environ.get(OPENAI_COMPAT[name][2]):
+            return direct_call(name, system, user, temperature=0.6)
+    return gatekeeper_call(system + "\n\n" + user + "\n\n(The prompt uses \u00b6 for line breaks. Answer with normal line breaks.)")
+
+
+def checker_call(system, user, writer_model):
+    wprov = writer_model.split(":")[1] if writer_model.startswith("gatekeeper:") else writer_model.split(":")[0]
+    order = ["gemini", "deepseek", "mimo"]
+    tried = []
+    for name in order:
+        if name == wprov or (wprov == "unknown" and name == "mimo"):
+            continue
+        if not os.environ.get(OPENAI_COMPAT[name][2]):
+            tried.append(f"{name}(no key)")
+            continue
+        try:
+            return direct_call(name, system, user, max_tokens=900, temperature=0.0)
+        except Exception as e:
+            tried.append(f"{name}({str(e)[:60]})")
+    raise RuntimeError("no checker provider different from the writer is available: " + ", ".join(tried))
+
+
+# ---------------------------------------------------------------- writing
+WRITER_SYSTEM = (
+    "You write short, warm, plain-language blog posts for the NextXus HumanCodex Federation blog. "
+    "Rules: use ONLY facts found in the SOURCE TEXT. Never invent numbers, dates, names, quotes or features. "
+    "If the source is unclear, say less. No hype. No links or URLs. No markdown except '## ' headings. "
+    "Spell the project 'Next-Xus' when naming it in new prose. Do not mention Grok, xAI or Emergent. Never use the label 'Living Library'; call the library the Galactic Library."
+)
+
+
+def write_post(topic):
+    src = topic["source_text"][:2600]
+    kind_note = ("This is one entry of the Galactic Library, the Federation's free history library of poems with "
+                 "researched descriptions. Tell the history plainly for a general reader and invite them to read the entry. "
+                 "Where the source says historians disagree, say so.") if topic["kind"] == "library" else \
+                ("This is a live Federation page. Explain plainly what it is, who it helps, and how to try it.")
+    user = (f"TOPIC: {topic['label']}\n{kind_note}\n"
+            "Write 450 to 600 words. Output EXACTLY this format:\n"
+            "TITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
+            f"SOURCE TEXT:\n{src}")
+    text, model = writer_call(WRITER_SYSTEM, user)
+    m_t = re.search(r"^TITLE:\s*(.+)$", text, re.M)
+    m_s = re.search(r"^SUMMARY:\s*(.+)$", text, re.M)
+    m_b = re.search(r"^BODY:\s*\n(.*)$", text, re.S | re.M)
+    if not (m_t and m_s and m_b):
+        raise RuntimeError("writer output did not follow the format")
+    title = m_t.group(1).strip().strip('"*# ')
+    summary = m_s.group(1).strip().strip('"* ')
+    body = m_b.group(1).strip()
+    body = re.sub(r"https?://\S+", "", body)  # links are added by the writer script only
+    return title, summary, body, model
+
+
+def slugify(s):
+    s = re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+    return s[:70].rstrip("-") or "post"
+
+
+def body_to_html(body):
+    out = []
+    for block in re.split(r"\n\s*\n", body):
+        block = block.strip()
+        if not block:
+            continue
+        if block.startswith("## "):
+            out.append(f"<h2>{html.escape(block[3:].strip().strip('*'))}</h2>")
+        else:
+            block = re.sub(r"\*\*(.+?)\*\*", r"\1", block)
+            out.append(f"<p>{html.escape(' '.join(block.split()))}</p>")
+    return "\n".join(out)
+
+
+def render(topic, title, summary, body, slug, date_ct, writer_model):
+    tpl = TEMPLATE_POST.read_text(encoding="utf-8")
+    head, rest = tpl.split('<main id="main">', 1)
+    _, tail = rest.split("</main>", 1)
+    canon = f"{BLOG_BASE}posts/{slug}.html"
+    t_esc, s_esc = html.escape(title, quote=True), html.escape(summary, quote=True)
+    head = re.sub(r"<title>.*?</title>", f"<title>{t_esc} — NextXus Blog</title>", head, flags=re.S)
+    head = re.sub(r'<meta name="description" content="[^"]*"\s*/>', f'<meta name="description" content="{s_esc}"/>', head)
+    head = re.sub(r'\s*<meta name="keywords" content="[^"]*"\s*/>', "", head)
+    head = re.sub(r'<meta name="robots" content="[^"]*"\s*/>', '<meta name="robots" content="index,follow"/>', head)
+    head = re.sub(r'<link rel="canonical" href="[^"]*"\s*/>', f'<link rel="canonical" href="{canon}"/>', head)
+    head = re.sub(r'<meta property="og:title" content="[^"]*"\s*/>', f'<meta property="og:title" content="{t_esc} — NextXus Blog"/>', head)
+    head = re.sub(r'<meta property="og:description" content="[^"]*"\s*/>', f'<meta property="og:description" content="{s_esc}"/>', head)
+    head = re.sub(r'<meta property="og:url" content="[^"]*"\s*/>', f'<meta property="og:url" content="{canon}"/>', head)
+    series = "From the Galactic Library" if topic["kind"] == "library" else "Federation Tour"
+    src_label = html.escape(topic["source_title"] or topic["label"])
+    main = (
+        f'<main id="main">\n<p class="series">{series}</p>\n<h1>{t_esc}</h1>\n'
+        f'<p class="post-meta"><time datetime="{date_ct}">{date_ct}</time> &middot; {series} &middot; AI-assisted</p>\n'
+        f'<p class="lead">{s_esc}</p>\n{body_to_html(body)}\n'
+        f'<p><strong>Source:</strong> <a href="{html.escape(topic["url"], quote=True)}">{src_label}</a></p>\n'
+        '<p class="post-meta">AI-assisted post. A Federation AI wrote it from the source page above; a different AI '
+        'checked every claim against that page, and every link was tested before it went live.</p>\n'
+        f'<!-- autoblog: topic={topic["id"]} writer={writer_model} -->\n'
+        '<p><a href="../index.html">&larr; Back to the NextXus Blog</a></p>\n</main>'
+    )
+    return head + main + tail
+
+
+# ---------------------------------------------------------------- gate
+CHECK_SYSTEM = (
+    "You are a strict fact checker for a public blog. Compare the POST with the SOURCE TEXT. "
+    "A claim is SUPPORTED only if the source states it or it follows plainly from it. General, widely known "
+    "background (for example that December nights are long) and plain invitations to visit are acceptable. "
+    "Any specific number, date, name, quote, feature or event not in the source is UNSUPPORTED. "
+    "Answer in this format only:\nVERDICT: PASS or VERDICT: FAIL\nUNSUPPORTED:\n- <claim> (one per line, or 'none')"
+)
+
+
+def claim_check(topic, title, summary, body, writer_model):
+    src = topic["source_text"][:6000]
+    post = f"TITLE: {title}\nSUMMARY: {summary}\n{body}"
+    text, model = checker_call(CHECK_SYSTEM, f"SOURCE TEXT:\n{src}\n\nPOST:\n{post}", writer_model)
+    verdict = re.search(r"VERDICT:\s*(PASS|FAIL)", text, re.I)
+    ok = bool(verdict and verdict.group(1).upper() == "PASS")
+    return ok, model, text.strip()[:1500]
+
+
+def date_slug_prefix():
+    return dt.datetime.now(CT).strftime("%Y-%m-%d") + "-"
+
+
+def links_in(page):
+    return re.findall(r'href="([^"]+)"', page)
+
+
+def gate(page_html, title, summary, body, topic, writer_model):
+    reasons = []
+    words = len(re.findall(r"\b\w+\b", body))
+    if not (MIN_WORDS <= words <= MAX_WORDS):
+        reasons.append(f"length {words} words, outside {MIN_WORDS}-{MAX_WORDS}")
+    if not (10 <= len(title) <= 90):
+        reasons.append(f"title length {len(title)}")
+    if re.search(r"\bDRAFT\b", page_html) or re.search(r"noindex", page_html, re.I):
+        reasons.append("DRAFT or noindex present")
+    if 'content="index,follow"' not in page_html:
+        reasons.append("robots index,follow missing")
+    for rx in FORBIDDEN_TEXT:
+        m = rx.search(page_html)
+        if m:
+            reasons.append(f"forbidden domain text: {m.group(0)}")
+    if re.search(r"\b(grok|x\.ai)\b", body, re.I):
+        reasons.append("mentions Grok/xAI")
+    if SECRETISH.search(page_html):
+        reasons.append("secret-like string present")
+    for href in sorted(set(links_in(page_html))):
+        if href.startswith(("#", "mailto:")):
+            continue
+        url = urllib.parse.urljoin(f"{BLOG_BASE}posts/x.html", href)
+        host = urllib.parse.urlparse(url).hostname or ""
+        if host not in FED_HOSTS and host not in ALLOW_HOSTS:
+            reasons.append(f"link host not allowed: {host}")
+            continue
+        if url.split("#")[0] == f"{BLOG_BASE}posts/x.html" or url.startswith(f"{BLOG_BASE}posts/{date_slug_prefix()}"):
+            continue  # the post's own canonical/og URL goes live with the merge
+        st = status_of(url.split("#")[0])
+        if st != 200:
+            reasons.append(f"link {url} returned {st}")
+    checker_model, checker_report = "none", ""
+    if not reasons:
+        try:
+            ok, checker_model, checker_report = claim_check(topic, title, summary, body, writer_model)
+            if not ok:
+                reasons.append("claim check FAILED (unsupported claims)")
+        except Exception as e:
+            reasons.append(f"claim check could not run: {e}")
+    return reasons, checker_model, checker_report, words
+
+
+# ---------------------------------------------------------------- index/feed
+def add_card(index_html, slug, title, summary, date_ct, series):
+    card = (f'<li class="card"><p class="meta"><time datetime="{date_ct}">{date_ct}</time> &middot; {html.escape(series)} &middot; AI-assisted</p>'
+            f'<h3><a href="posts/{slug}.html">{html.escape(title)}</a></h3><p>{html.escape(summary)}</p></li>\n')
+    marker = '<ul class="grid">\n'
+    i = index_html.find(marker, index_html.find('id="latest"'))
+    if i < 0:
+        raise RuntimeError("index.html: Latest posts grid not found")
+    i += len(marker)
+    return index_html[:i] + card + index_html[i:]
+
+
+def add_feed_item(feed, slug, title, summary, now_utc):
+    rfc = now_utc.strftime("%a, %d %b %Y %H:%M:%S +0000")
+    item = (f"  <item>\n    <title>{html.escape(title)}</title>\n    <link>{BLOG_BASE}posts/{slug}.html</link>\n"
+            f"    <guid isPermaLink=\"true\">{BLOG_BASE}posts/{slug}.html</guid>\n    <pubDate>{rfc}</pubDate>\n"
+            f"    <description>{html.escape(summary)}</description>\n  </item>\n")
+    feed = re.sub(r"<lastBuildDate>.*?</lastBuildDate>", f"<lastBuildDate>{rfc}</lastBuildDate>", feed, count=1)
+    i = feed.find("  <item>")
+    if i < 0:
+        i = feed.find("</channel>")
+    return feed[:i] + item + feed[i:]
+
+
+# ---------------------------------------------------------------- GitHub
+def gh_headers():
+    tok = os.environ.get("GITHUB_TOKEN", "")
+    h = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    if tok:
+        h["Authorization"] = f"Bearer {tok}"
+    return h
+
+
+def gh(method, path, payload=None):
+    repo = os.environ.get("GITHUB_REPOSITORY", "Keywebco/nextxus-blog")
+    url = f"https://api.github.com/repos/{repo}{path}"
+    data = json.dumps(payload).encode() if payload is not None else None
+    h = gh_headers()
+    if data:
+        h["Content-Type"] = "application/json"
+    try:
+        st, raw = fetch(url, data=data, headers=h, method=method, timeout=60)
+        return st, (json.loads(raw) if raw else {})
+    except urllib.error.HTTPError as e:
+        return e.code, {"message": e.read().decode("utf-8", "replace")[:300]}
+
+
+def report_failure(topic_id, reasons, writer_model, checker_model, checker_report):
+    title = "Daily blog writer: gate failures"
+    st, found = gh("GET", "/issues?state=open&labels=autoblog-gate&per_page=5")
+    num = found[0]["number"] if st == 200 and found else None
+    when = dt.datetime.now(CT).strftime("%Y-%m-%d %I:%M %p CT")
+    body = (f"**{when}**: topic `{topic_id}` was NOT published.\n\nWriter: `{writer_model}` · Checker: `{checker_model}`\n\n"
+            "Reasons:\n" + "\n".join(f"- {r}" for r in reasons) +
+            (f"\n\n<details><summary>Checker report</summary>\n\n```\n{checker_report}\n```\n</details>" if checker_report else ""))
+    if num:
+        gh("POST", f"/issues/{num}/comments", {"body": body})
+    else:
+        gh("POST", "/issues", {"title": title, "body": body, "labels": ["autoblog-gate"]})
+
+
+def summary_line(s):
+    p = os.environ.get("GITHUB_STEP_SUMMARY")
+    if p:
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(s + "\n")
+    log(s)
+
+
+# ---------------------------------------------------------------- main
+def main():
+    cfg = load_json(AB / "topics.json", {})
+    tlog = load_json(AB / "topics-log.json", {"used": []})
+    used_ids = {u["id"] for u in tlog.get("used", [])}
+    rotation = cfg.get("rotation", ["library", "pages"])
+    forced = os.environ.get("AUTOBLOG_KIND", "").strip()
+    kind = forced or rotation[len(tlog.get("used", [])) % len(rotation)]
+    attempts = int(os.environ.get("AUTOBLOG_ATTEMPTS", "3"))
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    date_ct = now_utc.astimezone(CT).strftime("%Y-%m-%d")
+
+    for n in range(1, attempts + 1):
+        topic, writer_model, checker_model, report = None, "none", "none", ""
+        try:
+            topic = pick_topic(cfg, used_ids, kind)
+            used_ids.add(topic["id"])
+            log(f"attempt {n}: topic {topic['id']} ({topic['label']}), {len(topic['source_text'])} source chars")
+            if len(topic["source_text"]) < 600:
+                raise RuntimeError("source text too thin to write from")
+            title, summ, body, writer_model = write_post(topic)
+            slug = f"{date_ct}-{slugify(title)}"
+            if (POSTS / f"{slug}.html").exists():
+                slug += f"-{now_utc.strftime('%H%M')}"
+            page = render(topic, title, summ, body, slug, date_ct, writer_model)
+            dump = os.environ.get("AUTOBLOG_DUMP")
+            if dump:
+                Path(dump).write_text(page, encoding="utf-8")
+            reasons, checker_model, report, words = gate(page, title, summ, body, topic, writer_model)
+        except Exception as e:
+            reasons = [f"error: {str(e)[:300]}"]
+        if reasons:
+            summary_line(f"FAIL attempt {n} topic {topic['id'] if topic else '?'}: " + "; ".join(reasons))
+            report_failure(topic["id"] if topic else "?", reasons, writer_model, checker_model, report)
+            kind = "pages" if kind == "library" else "library"
+            continue
+
+        # PASS: write files on a branch and open a PR. Never push to main.
+        (POSTS / f"{slug}.html").write_text(page, encoding="utf-8")
+        idx = ROOT / "index.html"
+        series = "From the Galactic Library" if topic["kind"] == "library" else "Federation Tour"
+        idx.write_text(add_card(idx.read_text(encoding="utf-8"), slug, title, summ, date_ct, series), encoding="utf-8")
+        feed = ROOT / "feed.xml"
+        feed.write_text(add_feed_item(feed.read_text(encoding="utf-8"), slug, title, summ, now_utc), encoding="utf-8")
+        tlog.setdefault("used", []).append({"id": topic["id"], "slug": slug, "date": date_ct, "writer": writer_model, "checker": checker_model})
+        (AB / "topics-log.json").write_text(json.dumps(tlog, indent=1) + "\n", encoding="utf-8")
+        meta = {"slug": slug, "title": title, "url": f"{BLOG_BASE}posts/{slug}.html", "topic": topic["id"],
+                "source": topic["url"], "writer_model": writer_model, "checker_model": checker_model,
+                "words": words, "checker_report": report}
+        (AB / "last-pass.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
+        summary_line(f"PASS topic {topic['id']}: \"{title}\" ({words} words) writer={writer_model} checker={checker_model}")
+        return 0
+    summary_line("No post passed the gate this run. Nothing was published.")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
