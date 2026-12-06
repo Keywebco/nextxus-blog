@@ -7,11 +7,13 @@ commits to main. Merging is the advisor's job (a different AI); see README.
 
 LLM rules (Roger, Dec 6 2026): Federation providers only, never Grok/xAI.
 The writer and the claim checker must be DIFFERENT providers.
-  - Writer:  the Federation Gatekeeper /ask chain (MiMo first), or a direct
-             MIMO_API_KEY / DEEPSEEK_API_KEY secret if set.
-  - Checker: a direct GEMINI_API_KEY or DEEPSEEK_API_KEY secret on this repo,
-             always a different provider from the writer. No checker key ->
-             the gate fails closed and nothing is published.
+  - Writer:  the Federation Gatekeeper /ask (MiMo, or a direct MIMO_API_KEY /
+             DEEPSEEK_API_KEY secret if set).
+  - Checker: by default, POST /ask with provider "gemini" and no fallback
+             (raw=true, no vault text). No repo secret is required. A
+             GEMINI_API_KEY or DEEPSEEK_API_KEY repo secret is an optional
+             override, still a different family from the writer. If Gemini
+             fails, the gate fails closed and nothing is published.
 Secrets are read from the environment only and never printed.
 """
 import datetime as dt
@@ -214,6 +216,50 @@ def gatekeeper_headers():
     return h
 
 
+def gatekeeper_post_ask(system, user, provider, max_tokens=900):
+    """POST /ask with a pinned provider and no fallback.
+
+    raw=true means the gatekeeper adds no vault text. The named provider
+    is the only one tried; a failure does not roll to the next one.
+    """
+    if provider in BANNED_PROVIDERS:
+        raise RuntimeError(f"banned provider {provider}")
+    body = json.dumps({
+        "q": user,
+        "system": system,
+        "provider": provider,
+        "raw": True,
+        "max_tokens": max_tokens,
+    }).encode()
+    url = GATEKEEPER.rstrip("/") + "/ask"
+    last = None
+    for attempt in range(3):
+        try:
+            headers = {"Content-Type": "application/json"}
+            headers.update(gatekeeper_headers())
+            st, raw = fetch(url, timeout=200, data=body, method="POST", headers=headers)
+            d = json.loads(raw)
+            if not d.get("ok"):
+                raise RuntimeError(d.get("answer") or d.get("error") or "ok=false")
+            ans = (d.get("answer") or "").strip()
+            if d.get("sources"):
+                raise RuntimeError("gatekeeper attached vault context; refusing")
+            if not ans or ans.startswith("(LLM"):
+                raise RuntimeError(ans or "empty answer")
+            prov = (d.get("provider") or "").lower()
+            if prov != provider:
+                raise RuntimeError(f"wanted provider {provider}, got {prov or 'none'}")
+            if prov in BANNED_PROVIDERS:
+                raise RuntimeError(f"banned provider {prov}")
+            return ans, f"gatekeeper:{prov}"
+        except Exception as e:
+            last = e
+            log(f"gatekeeper POST {provider} attempt {attempt + 1} failed: {str(e)[:120]}")
+            if attempt < 2:
+                time.sleep(12)
+    raise RuntimeError(f"gatekeeper POST {provider} failed: {last}")
+
+
 def gatekeeper_call(prompt):
     """Gatekeeper /ask (MiMo -> DeepSeek -> Gemini -> DeepAI, no Grok).
     Words are joined with U+2060 so the gatekeeper's vault search matches
@@ -256,20 +302,26 @@ def writer_call(system, user):
 
 
 def checker_call(system, user, writer_model):
+    """Fact-check on a different model family than the writer.
+
+    Optional override: a GEMINI_API_KEY or DEEPSEEK_API_KEY repo secret.
+    Default (no secret needed): gatekeeper POST /ask pinned to Gemini.
+    Gemini failure fails closed — no fallback to the writer's provider.
+    """
     wprov = writer_model.split(":")[1] if writer_model.startswith("gatekeeper:") else writer_model.split(":")[0]
-    order = ["gemini", "deepseek", "mimo"]
-    tried = []
-    for name in order:
-        if name == wprov or (wprov == "unknown" and name == "mimo"):
+    for name in ("gemini", "deepseek"):
+        if name == wprov:
             continue
         if not os.environ.get(OPENAI_COMPAT[name][2]):
-            tried.append(f"{name}(no key)")
             continue
         try:
             return direct_call(name, system, user, max_tokens=900, temperature=0.0)
         except Exception as e:
-            tried.append(f"{name}({str(e)[:60]})")
-    raise RuntimeError("no checker provider different from the writer is available: " + ", ".join(tried))
+            log(f"direct checker {name} failed ({str(e)[:80]}); trying gatekeeper Gemini")
+            break
+    if wprov == "gemini":
+        raise RuntimeError("writer already used gemini; cannot check with the same family, and no other checker key is set")
+    return gatekeeper_post_ask(system, user, "gemini", max_tokens=900)
 
 
 # ---------------------------------------------------------------- writing

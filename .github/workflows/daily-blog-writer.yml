@@ -3,12 +3,10 @@
 # only, Federation AI providers only (never Grok/xAI).
 #
 # Builder/advisor rule (Roger, Dec 6 2026, 10:44 AM CT): this workflow only
-# proposes. It opens a PR and records the writer model. A different AI
-# reviews. If an advisor workflow exists in this repo (any
-# .github/workflows/*advisor*.yml with workflow_dispatch input `pr`), it is
-# dispatched and decides the merge. If none exists yet, the fallback below
-# merges on a green gate, because the claim check already ran on a different
-# provider than the writer. Swap the fallback out once the advisor is wired.
+# proposes. It opens a PR and records the writer model. The claim check uses
+# a different provider (Gemini by default). federation-advisor.yml is then
+# dispatched with input `pr` and decides the merge. This workflow does not
+# merge on its own.
 name: Daily blog writer
 
 on:
@@ -49,9 +47,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           AUTOBLOG_KIND: ${{ github.event.inputs.kind }}
-          # Optional direct provider keys (repo secrets). The claim checker
-          # needs at least one of GEMINI_API_KEY / DEEPSEEK_API_KEY so it runs
-          # on a different provider than the writer (gatekeeper = MiMo).
+          # Optional direct provider keys. Not required: the claim checker
+          # defaults to gatekeeper POST /ask with provider gemini (different
+          # from the writer, which uses MiMo). A key here is an override.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           MIMO_API_KEY: ${{ secrets.MIMO_API_KEY }}
@@ -93,26 +91,15 @@ jobs:
           echo "number=$num" >> "$GITHUB_OUTPUT"
           echo "Opened PR #$num: $pr" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Hand off to the advisor, or fallback merge on green gate
+      - name: Hand off to the advisor
         if: steps.gate.outputs.passed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          MERGE_TOKEN: ${{ secrets.AUTOBLOG_PR_TOKEN || github.token }}
           PR: ${{ steps.pr.outputs.number }}
         run: |
           set -euo pipefail
-          advisor=$(ls .github/workflows/ | grep -i advisor | head -1 || true)
-          if [ -n "$advisor" ]; then
-            gh workflow run "$advisor" -f pr="$PR"
-            echo "Dispatched advisor workflow $advisor for PR #$PR. The advisor decides the merge." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          # FALLBACK (swap out when the advisor workflow exists): the gate's
-          # claim check already ran on a different provider than the writer.
-          GH_TOKEN="$MERGE_TOKEN" gh pr comment "$PR" --body "Fallback merge: no advisor workflow exists in this repo yet. The quality gate passed, and its claim check ran on a different AI provider than the writer. Roger's approval (Dec 6 2026, 10:38 AM CT): the daily blog writer auto-publishes about three posts a day to next-xus.net/nextxus-blog with nothing required from him."
-          GH_TOKEN="$MERGE_TOKEN" gh pr merge "$PR" --squash --delete-branch
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || true
-          echo "Merged PR #$PR (fallback, green gate)." >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run federation-advisor.yml -f pr="$PR"
+          echo "Dispatched federation-advisor.yml for PR #$PR. The advisor decides the merge." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Confirm the post is live
         if: steps.gate.outputs.passed == 'true'
