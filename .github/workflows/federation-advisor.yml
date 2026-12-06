@@ -2,13 +2,13 @@
 # Every blog PR (the daily blog writer, weekly evolution rewrites, people)
 # is reviewed by a different AI model; AGREE auto-merges, CHANGES gets one
 # revision, then needs-roger. See nextxus-brain FEDERATION_REVIEW_PROTOCOL.md.
-# The daily blog writer dispatches this file with -f pr=N.
+# The daily blog writer dispatches this file with -f pr=N. A 30-minute
+# central sweep in nextxus-brain catches anything missed.
+name: Federation advisor
 
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
-  schedule:
-    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       pr:
