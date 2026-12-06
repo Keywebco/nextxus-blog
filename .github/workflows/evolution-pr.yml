@@ -1,0 +1,44 @@
+# Opens the PR for a weekly evolution rewrite (Roger, 2026-12-06: rewriting
+# blogs with investigated research is how evolution happens). The builder
+# job in Keywebco/nextxus-brain (blog-evolution.yml) pushes an evolution/*
+# branch here; this workflow opens the PR from its commit message and hands
+# it to the Federation advisor (a different AI model). AGREE auto-merges.
+name: Evolution PR opener
+
+on:
+  push:
+    branches: ['evolution/**']
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Open the PR (once) and call the advisor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          existing=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number')
+          if [ -n "$existing" ]; then
+            echo "PR #$existing already open; the new commit triggers the advisor itself."
+            exit 0
+          fi
+          git log -1 --format=%B > body.md
+          title=$(git log -1 --format=%s)
+          builder=$(sed -n 's/^Builder-Model: *//p' body.md | tail -1)
+          for l in evolution federation-review "builder:${builder:-unknown}"; do gh label create "$l" --color 5319e7 2>/dev/null || true; done
+          url=$(gh pr create --base main --head "$BRANCH" --title "$title" --body-file body.md \
+                --label evolution --label federation-review --label "builder:${builder:-unknown}")
+          num="${url##*/}"
+          echo "Opened $url"
+          gh workflow run federation-advisor.yml -f pr="$num"
