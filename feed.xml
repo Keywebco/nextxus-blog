@@ -2,8 +2,8 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
   <title>NextXus Blog</title>
-  <link>https://keywebco.github.io/nextxus-blog/</link>
-  <atom:link href="https://keywebco.github.io/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <link>https://next-xus.net/nextxus-blog/</link>
+  <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
   <lastBuildDate>Sun, 06 Dec 2026 16:45:00 +0000</lastBuildDate>
@@ -23,56 +23,56 @@
   </item>
   <item>
     <title>The Mirror and the Codex: Why AI Asks Why</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-10-20-the-mirror-and-the-codex.html</link>
+    <link>https://next-xus.info/press/2026-10-20-the-mirror-and-the-codex.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-10-20:The Mirror and the Codex: Why AI Asks Why</guid>
     <pubDate>Tue, 20 Oct 2026 21:20:00 -0500</pubDate>
     <description>An original Federation essay on AI convergence, objective functions, and the HumanCodex truth-first architecture built for a 200-year horizon.</description>
   </item>
   <item>
     <title>Can a chatbot fix the government maze? The White House is about to find out</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-09-30-can-a-chatbot-fix-the-government-maze-the-white-house-is-about-to-find-out.html</link>
+    <link>https://next-xus.info/press/2026-09-30-can-a-chatbot-fix-the-government-maze-the-white-house-is-about-to-find-out.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-09-30:Can a chatbot fix the government maze? The White House is about to find out</guid>
     <pubDate>Wed, 30 Sep 2026 00:00:00 +0000</pubDate>
     <description>Coverage of a public-sector chatbot rollout and what it takes for an AI to give citizens accurate answers.</description>
   </item>
   <item>
     <title>When Keywords Drop but Classifiers Hold: Soft Refusals under KV Cache Compression</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-09-30-when-keywords-drop-but-classifiers-hold-soft-refusals-under-kv-cache-compression.html</link>
+    <link>https://next-xus.info/press/2026-09-30-when-keywords-drop-but-classifiers-hold-soft-refusals-under-kv-cache-compression.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-09-30:When Keywords Drop but Classifiers Hold: Soft Refusals under KV Cache Compression</guid>
     <pubDate>Wed, 30 Sep 2026 00:00:00 +0000</pubDate>
     <description>Research brief on how model safety behaviour changes when memory is compressed.</description>
   </item>
   <item>
     <title>Gemini vs Google IA. Is Gemini dumbed down?</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-09-29-gemini-vs-google-ia-is-gemini-dumbed-down.html</link>
+    <link>https://next-xus.info/press/2026-09-29-gemini-vs-google-ia-is-gemini-dumbed-down.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-09-29:Gemini vs Google IA. Is Gemini dumbed down?</guid>
     <pubDate>Tue, 29 Sep 2026 00:00:00 +0000</pubDate>
     <description>A community question about why the same company&#x27;s AI products answer differently.</description>
   </item>
   <item>
     <title>Autonomous Research Project Management as an Agent Skill</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-09-29-autonomous-research-project-management-as-an-agent-skill-a-case-study-in-exact-s.html</link>
+    <link>https://next-xus.info/press/2026-09-29-autonomous-research-project-management-as-an-agent-skill-a-case-study-in-exact-s.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-09-29:Autonomous Research Project Management as an Agent Skill</guid>
     <pubDate>Tue, 29 Sep 2026 00:00:00 +0000</pubDate>
     <description>Research brief: AI agents running a research project end to end, with exact results.</description>
   </item>
   <item>
     <title>How do you personally handle data protection when using AI tools?</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-09-28-how-do-you-personally-handle-data-protection-when-using-ai-tools.html</link>
+    <link>https://next-xus.info/press/2026-09-28-how-do-you-personally-handle-data-protection-when-using-ai-tools.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-09-28:How do you personally handle data protection when using AI tools?</guid>
     <pubDate>Mon, 28 Sep 2026 00:00:00 +0000</pubDate>
     <description>A practical look at privacy habits when working with AI tools.</description>
   </item>
   <item>
     <title>Cost-Aware Best-LLM Identification using Dueling Feedback</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-09-28-cost-aware-best-llm-identification-using-dueling-feedback.html</link>
+    <link>https://next-xus.info/press/2026-09-28-cost-aware-best-llm-identification-using-dueling-feedback.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-09-28:Cost-Aware Best-LLM Identification using Dueling Feedback</guid>
     <pubDate>Mon, 28 Sep 2026 00:00:00 +0000</pubDate>
     <description>Research brief: picking the best language model for a job without overspending.</description>
   </item>
   <item>
     <title>From Weak Data to Strong Policy: Q-Targets Enable Provable In-Context Reinforcement Learning</title>
-    <link>https://keywebco.github.io/nextxus-free-satellites/press/2026-09-28-from-weak-data-to-strong-policy-q-targets-enable-provable-in-context-reinforceme.html</link>
+    <link>https://next-xus.info/press/2026-09-28-from-weak-data-to-strong-policy-q-targets-enable-provable-in-context-reinforceme.html</link>
     <guid isPermaLink="false">nextxus-blog:2026-09-28:From Weak Data to Strong Policy: Q-Targets Enable Provable In-Context Reinforcement Learning</guid>
     <pubDate>Mon, 28 Sep 2026 00:00:00 +0000</pubDate>
     <description>Research brief on learning good behaviour from imperfect data.</description>
