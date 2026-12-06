@@ -2,7 +2,7 @@
 
 The Federation's news and updates blog: latest posts, weekly press digests, and the sources behind them. It is for anyone who wants to follow what the NextXus HumanCodex Federation is saying and doing.
 
-**Live:** https://keywebco.github.io/nextxus-blog/
+**Live:** https://next-xus.net/nextxus-blog/
 
 ## What's here
 
@@ -17,4 +17,4 @@ The Federation's news and updates blog: latest posts, weekly press digests, and 
 
 ---
 
-Part of the [NextXus Federation](https://keywebco.github.io).
+Part of the [NextXus Federation](https://next-xus.net/).
