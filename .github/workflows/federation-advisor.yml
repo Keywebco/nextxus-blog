@@ -1,0 +1,35 @@
+# Federation builder/advisor loop (Roger Keyserling, approved 2026-12-06).
+# Every blog PR (the daily blog writer, weekly evolution rewrites, people)
+# is reviewed by a different AI model; AGREE auto-merges, CHANGES gets one
+# revision, then needs-roger. See nextxus-brain FEDERATION_REVIEW_PROTOCOL.md.
+# The daily blog writer dispatches this file with -f pr=N. A 30-minute
+# central sweep in nextxus-brain catches anything missed.
+name: Federation advisor
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'PR number (blank = all open PRs). Bot builders dispatch this with -f pr=N.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  statuses: write
+  pages: write
+
+concurrency:
+  group: federation-advisor-${{ github.event.pull_request.number || inputs.pr || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  advise:
+    uses: Keywebco/nextxus-brain/.github/workflows/federation-advisor.yml@main
+    with:
+      pr_number: ${{ inputs.pr || '' }}
+    secrets: inherit
