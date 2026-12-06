@@ -199,6 +199,21 @@ def direct_call(name, system, user, max_tokens=1400, temperature=0.4):
     return text, f"{name}:{model}"
 
 
+def gatekeeper_headers():
+    """Auth for the gatekeeper's /ask (locked down 2026-12-06). Sends the
+    optional shared key from the GATEKEEPER_ASK_KEY repo secret when one is
+    set, and always sends this job's own GitHub token, which the gatekeeper
+    checks with GitHub (no secret to store). Neither value is ever logged."""
+    h = {}
+    key = os.environ.get("GATEKEEPER_ASK_KEY", "").strip()
+    if key:
+        h["X-Gatekeeper-Key"] = key
+    tok = os.environ.get("GITHUB_TOKEN", "").strip()
+    if tok:
+        h["X-GitHub-Actions-Token"] = tok
+    return h
+
+
 def gatekeeper_call(prompt):
     """Gatekeeper /ask (MiMo -> DeepSeek -> Gemini -> DeepAI, no Grok).
     Words are joined with U+2060 so the gatekeeper's vault search matches
@@ -212,7 +227,7 @@ def gatekeeper_call(prompt):
     last = None
     for attempt in range(3):
         try:
-            st, raw = fetch(url, timeout=200)
+            st, raw = fetch(url, timeout=200, headers=gatekeeper_headers())
             d = json.loads(raw)
             ans = (d.get("answer") or "").strip()
             if d.get("sources"):

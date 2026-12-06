@@ -55,6 +55,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           MIMO_API_KEY: ${{ secrets.MIMO_API_KEY }}
+          # Optional shared key for the gatekeeper /ask lockdown. Not needed: the job's own GITHUB_TOKEN is also accepted.
+          GATEKEEPER_ASK_KEY: ${{ secrets.GATEKEEPER_ASK_KEY }}
         run: |
           python3 autoblog/writer.py && echo "passed=true" >> "$GITHUB_OUTPUT" || echo "passed=false" >> "$GITHUB_OUTPUT"
 
