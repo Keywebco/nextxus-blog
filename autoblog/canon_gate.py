@@ -6,7 +6,7 @@ must match a canon entry after normalization, or be clearly paraphrased.
 Directive numbers must match the canon title. Fail closed on not_canon text
 presented as canon, and on any Sacred Directives count other than 73.
 
-Both "NextXus Human Codex" and "Nexus Human Codex" are accepted until Roger rules.
+Canonical invocation wording is "Next-Xus Human Codex" (Roger, 2026-12-07 9:14 AM CT: "Next-xus"). "Nexus Human Codex" and "NextXus Human Codex" are historical; flag them when presented as the current invocation. Do not flag archived files or quoted titles of older documents.
 Reference: directive-quotes.json (Canon Keeper, 2026-12-07; box files were not edited).
 """
 from __future__ import annotations
@@ -40,6 +40,20 @@ BLOCK = re.compile(r"(?is)<(blockquote|pre)[^>]*>(.*?)</\1>")
 TYPO_QUOTES = re.compile(r"“([^”]{40,})”")
 STRIP_TAGS = re.compile(r"(?is)<(script|style)[^>]*>.*?</\1>|<[^>]+>")
 CONTENT_EXT = (".html", ".xml", ".md", ".txt")
+# Unhyphenated / "Nexus" forms of the invocation name. "NextXus HumanCodex"
+# (no space) is the organization brand, not this pattern.
+OLD_INVOCATION = re.compile(r"\b(?:the\s+)?(nexus human codex|nextxus human codex)\b", re.I)
+OLDER_DOC_TITLE = re.compile(
+    r"\b(titled|title of|document title|older (?:document|edition|draft)|"
+    r"drive (?:cathedral )?doc|historical spelling|formerly|"
+    r"original spelling|as (?:it )?then (?:read|said|printed))\b",
+    re.I,
+)
+AS_INVOCATION = re.compile(
+    r"\b(invocation|consciousness federation|cathedral edition|"
+    r"quoted verbatim|opening (?:letter|line|invocation))\b",
+    re.I,
+)
 
 
 def norm(s: str) -> str:
@@ -47,9 +61,6 @@ def norm(s: str) -> str:
     for a, b in {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'}.items():
         s = s.replace(a, b)
     s = re.sub("[\u2010-\u2015\u2212]", "-", s).casefold()
-    # Roger has not ruled on the invocation spelling.
-    s = re.sub(r"\bnextxus human ?codex\b", "human codex name", s)
-    s = re.sub(r"\bnexus human ?codex\b", "human codex name", s)
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]+", " ", s)).strip()
 
 
@@ -157,6 +168,21 @@ def check_text(text: str, filename: str = "", canon: dict | None = None) -> list
                 f"non-canon count {m.group(0)!r} ({rule.get('why', 'wrong count')}). "
                 f"Canon is 73 Sacred Directives."
             )
+
+    # 1b. Old invocation spellings presented as the current invocation.
+    # Canonical wording is "Next-Xus Human Codex" (Roger, 2026-12-07 9:14 AM CT).
+    # Do not flag archived paths (handled in check_file/check_pr), historical
+    # windows, or quoted titles of older documents.
+    for m in OLD_INVOCATION.finditer(plain):
+        window = _windows(plain, m.start(), m.end(), 240)
+        if _is_historical(window) or OLDER_DOC_TITLE.search(window):
+            continue
+        if not AS_INVOCATION.search(window):
+            continue
+        add(
+            f"old invocation spelling {m.group(0)!r}; Roger ruled 2026-12-07 9:14 AM CT "
+            f"that the canonical wording is 'Next-Xus Human Codex'."
+        )
 
     # 2. not_canon wording presented as canon.
     # Skip wording that is itself a subset of a canon entry (DIR-050 drift
