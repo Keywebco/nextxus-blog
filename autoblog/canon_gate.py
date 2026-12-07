@@ -32,7 +32,6 @@ HISTORICAL = re.compile(
     r"append-only)\b",
     re.I,
 )
-DIR_REF = re.compile(r"\bDIR-0*(\d{1,3})\b", re.I)
 DIR_LINE = re.compile(
     r"\bDIR-0*(\d{1,3})\s*[—–\-:]+\s*([^.?\n]{2,90})\.\s*(.*?)(?=\s*\bDIR-0*\d{1,3}\b|\Z)",
     re.S | re.I,
@@ -252,18 +251,18 @@ def check_text(text: str, filename: str = "", canon: dict | None = None) -> list
 
     # 6. Blockquotes, <pre> (verbatim YAML / closing / call), and typographic quotes
     #    presented as canon must match an entry.
-    chunks = []
+    chunks = []  # (quoted plain text, context window from the same string)
     for m in BLOCK.finditer(text):
-        chunks.append((_plain(m.group(2)), m.start(), m.end()))
+        qplain = _plain(m.group(2))
+        window = _plain(text[max(0, m.start() - 200): min(len(text), m.end() + 80)])
+        chunks.append((qplain, window))
     for m in TYPO_QUOTES.finditer(plain):
-        chunks.append((m.group(1), m.start(), m.end()))
+        chunks.append((m.group(1), _windows(plain, m.start(), m.end(), 200)))
 
-    for qplain, start, end in chunks:
+    for qplain, window in chunks:
         qn = norm(qplain)
         if len(qn) < 50:
             continue
-        window = _plain(text[max(0, start - 200): min(len(text), end + 80)]) if start < len(text) else qplain
-        # typographic quotes also get a plain-text window
         if _is_historical(window + " " + qplain):
             continue
         matched = any(_overlap(qn, en) >= 0.8 or (en and (qn in en or en in qn)) for _, en in canon_norms if en and len(en) >= 30)
@@ -340,7 +339,14 @@ def main(argv=None):
     all_f = []
     for p in a.paths:
         path = Path(p)
-        files = sorted(path.rglob("*.html")) + sorted(path.rglob("*.xml")) if path.is_dir() else [path]
+        files = (
+            sorted(path.rglob("*.html"))
+            + sorted(path.rglob("*.xml"))
+            + sorted(path.rglob("*.md"))
+            + sorted(path.rglob("*.txt"))
+            if path.is_dir()
+            else [path]
+        )
         for f in files:
             hits = check_file(f, canon)
             all_f.extend(hits)
