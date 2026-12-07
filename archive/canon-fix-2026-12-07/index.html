@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<title>NextXus Blog — Federation News &amp; Updates</title>
+<meta name="description" content="Latest news, articles and press digests from the NextXus HumanCodex Federation."/>
+    <meta name="keywords" content="HumanCodex prime directives blog, how AI and humans work together, AI operating law, 95 percent truth gate, Federation news" />
+<meta name="robots" content="index,follow"/>
+<link rel="canonical" href="https://next-xus.net/nextxus-blog/"/>
+<meta property="og:title" content="NextXus Blog — Federation News &amp; Updates"/>
+<meta property="og:description" content="Latest news, articles and press digests from the NextXus HumanCodex Federation."/>
+<meta property="og:type" content="website"/>
+<meta property="og:url" content="https://next-xus.net/nextxus-blog/"/>
+<link rel="alternate" type="application/rss+xml" title="NextXus Blog — Federation News &amp; Updates RSS" href="https://next-xus.net/nextxus-blog/feed.xml"/>
+<style>
+:root{--bg:#0a0a0a;--panel:#111614;--line:rgba(0,255,136,.22);--text:#e0e0e0;--dim:#a8b3ad;--green:#00ff88;--cyan:#00d4ff}
+*{box-sizing:border-box}
+html{font-size:112.5%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.65;
+background-image:radial-gradient(circle at 15% 0%,rgba(0,255,136,.07),transparent 45%),radial-gradient(circle at 85% 100%,rgba(0,212,255,.07),transparent 45%);background-attachment:fixed}
+a{color:var(--cyan)}
+a:hover,a:focus{color:var(--green)}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:var(--green);color:#000;padding:8px 14px;z-index:2000}
+.nx-universal-nav{background:#000;border-bottom:2px solid var(--green);position:sticky;top:0;z-index:1000;width:100%;box-shadow:0 0 18px rgba(0,255,136,.18)}
+.nx-nav-inner{display:flex;align-items:center;gap:10px;padding:10px 20px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+.nx-nav-brand{color:var(--green);font-family:'Courier New',monospace;font-size:1rem;font-weight:700;letter-spacing:.15em;text-decoration:none;white-space:nowrap}
+.nx-nav-brand:hover{color:#fff}
+.nx-nav-links{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:center}
+.nx-nav-links a,.nx-nav-contact{color:rgba(0,255,136,.85);font-family:'Courier New',monospace;font-size:.8rem;letter-spacing:.05em;text-decoration:none;padding:4px 10px;border:1px solid var(--line);border-radius:3px;transition:all .2s;white-space:nowrap}
+.nx-nav-links a:hover,.nx-nav-links a:focus,.nx-nav-contact:hover,.nx-nav-contact:focus{color:#000;background:var(--green);border-color:var(--green)}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 40px}
+.hero{padding:36px 0 22px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.eyebrow{font-family:'Courier New',monospace;color:var(--cyan);letter-spacing:.2em;text-transform:uppercase;font-size:.85rem;margin:0 0 8px}
+h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.15;margin:0 0 14px;color:#fff;animation:glow 4s ease-in-out infinite}
+h2{font-size:1.6rem;color:var(--green);margin:40px 0 12px;border-left:4px solid var(--cyan);padding-left:12px}
+h3{font-size:1.2rem;color:#fff;margin:0 0 6px}
+.lead{font-size:1.2rem;color:var(--text);max-width:820px}
+p{max-width:860px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:0;list-style:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);border-color:var(--green);box-shadow:0 0 22px rgba(0,255,136,.15)}
+.card p{margin:6px 0 0;color:var(--dim)}
+.card a.go{display:inline-block;margin-top:10px;font-weight:600}
+.meta{font-family:'Courier New',monospace;color:var(--cyan);font-size:.85rem}
+.tag{display:inline-block;font-family:'Courier New',monospace;font-size:.75rem;padding:2px 8px;border:1px solid var(--cyan);color:var(--cyan);border-radius:999px;margin-right:6px}
+.tag.done{border-color:var(--green);color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:12px 0;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#0d1f17;color:var(--green);font-family:'Courier New',monospace}
+code,pre{font-family:'Courier New',monospace;color:#c8ffe6}
+pre{background:#050806;border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font-size:.85rem}
+.cta{margin:36px 0;padding:24px;border:2px solid var(--green);border-radius:12px;background:linear-gradient(135deg,rgba(0,255,136,.08),rgba(0,212,255,.06));animation:pulse 5s ease-in-out infinite}
+.btn{display:inline-block;background:var(--green);color:#000;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:6px;margin:8px 10px 0 0}
+.btn:hover,.btn:focus{background:var(--cyan);color:#000}
+.btn.alt{background:transparent;color:var(--cyan);border:1px solid var(--cyan)}
+ol.steps li,ul.list li{margin:8px 0}
+blockquote{border-left:4px solid var(--green);margin:16px 0;padding:8px 16px;color:#fff;font-size:1.15rem;background:var(--panel)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 20px;background:#000}
+footer .inner{max-width:1100px;margin:0 auto}
+footer ul{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0;margin:10px 0}
+footer small{color:var(--dim)}
+@keyframes glow{0%,100%{text-shadow:0 0 8px rgba(0,255,136,.35)}50%{text-shadow:0 0 22px rgba(0,255,136,.75),0 0 40px rgba(0,212,255,.35)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(0,255,136,0)}50%{box-shadow:0 0 26px rgba(0,255,136,.25)}}
+@media (max-width:600px){.nx-nav-inner{padding:8px 12px}.nx-nav-links a{font-size:.72rem;padding:3px 7px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.ai-greeting{display:flex;gap:16px;align-items:center;background:#101412;border:2px solid #c9a84c;border-radius:16px;padding:16px;margin:16px auto;max-width:900px;position:relative;z-index:5}
+.ai-greeting h2{margin:0 0 6px;color:#c9a84c}
+.ai-greeting p{margin:0;color:#a8b3ad}
+.chat-panel{position:fixed;bottom:70px;right:20px;width:320px;max-width:90vw;background:#0a0f0b;border:2px solid #c9a84c;border-radius:12px;display:none;flex-direction:column;z-index:40;max-height:380px}
+.chat-panel.open{display:flex}
+.voice-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(0,0,0,.96);border-top:2px solid #00ff88;z-index:30;padding:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-family:system-ui,sans-serif}
+.voice-bar button{background:#00ff88;color:#04140c;border:none;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer}
+.voice-bar button.alt{background:transparent;color:#00ff88;border:1px solid #00ff88}
+body{padding-bottom:90px !important}
+</style>
+<div class="ai-greeting">
+<div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#00ff88,#c9a84c);display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:800">NX</div>
+<div>
+<h2>Nextxus Blog Guide</h2>
+<p>This is the nextxus blog page. Free and sovereign. Ask or speak. <button onclick="document.getElementById('chatPanel').classList.add('open')" style="background:#00ff88;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer">Open Chat</button></p>
+</div>
+</div>
+<div class="chat-panel" id="chatPanel">
+<div style="background:#c9a84c;color:#000;padding:8px;font-weight:800">Nextxus Blog Guide <button onclick="this.parentElement.parentElement.classList.remove('open')" style="float:right;background:none;border:none">✕</button></div>
+<div id="chatMessages" style="flex:1;overflow-y:auto;padding:8px;font-size:14px"><div><strong>Guide:</strong> How can I help with this page?</div></div>
+<div style="display:flex;border-top:1px solid #1f3a24"><input id="chatInput" style="flex:1;background:#000;color:#fff;border:none;padding:8px" placeholder="Ask a question..."><button id="sendChat" style="background:#00ff88;border:none;padding:8px 12px">Send</button></div>
+</div>
+<div class="voice-bar">
+<span id="voiceStatus">Voice off</span>
+<button id="btnEnable">Enable Voice</button>
+<button class="alt" id="btnThisPage" disabled>What’s on this page?</button>
+<button class="alt" id="btnHelp" disabled>Help</button>
+</div>
+<script>
+const synth=window.speechSynthesis;let voiceEnabled=false;
+const statusEl=document.getElementById('voiceStatus');
+function speak(t){if(!voiceEnabled||!synth)return;synth.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=0.95;synth.speak(u);statusEl.textContent='Speaking…';u.onend=()=>statusEl.textContent='Voice ready';}
+document.getElementById('btnEnable').onclick=()=>{voiceEnabled=!voiceEnabled;statusEl.textContent=voiceEnabled?'Voice ready':'Voice off';document.querySelectorAll('.voice-bar button.alt').forEach(b=>b.disabled=!voiceEnabled);if(voiceEnabled)speak('Voice enabled.');};
+document.getElementById('btnThisPage').onclick=()=>speak('This is the nextxus blog page. Free and sovereign. Ask or speak.');
+document.getElementById('btnHelp').onclick=()=>speak('Ask in the chat. Free. Own your code.');
+const msgs=document.getElementById('chatMessages');
+const inp=document.getElementById('chatInput');
+function add(w,t){const d=document.createElement('div');d.innerHTML='<strong>'+w+':</strong> '+t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;}
+function reply(q){q=q.toLowerCase();
+if(q.includes('own')||q.includes('free'))return 'Free. Own your code and sites, not lease them.';
+return 'This page is part of the free Federation. Ask about it or the ownership principle.';
+}
+document.getElementById('sendChat').onclick=()=>{const t=inp.value.trim();if(!t)return;add('You',t);setTimeout(()=>add('Guide',reply(t)),300);inp.value='';if(voiceEnabled)speak(reply(t));};
+inp.onkeypress=e=>{if(e.key==='Enter')document.getElementById('sendChat').click();};
+</script>
+>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="nx-commons-bar" style="background:#0b1020;color:#f3e7b3;border-bottom:1px solid #d4af37;padding:8px 14px;font:600 15px/1.4 system-ui,sans-serif;text-align:center"><a href="https://next-xus.org/" style="color:#f3e7b3;text-decoration:underline">&#8962; NextXus HumanCodex Commons: the front door to everything</a> &nbsp;|&nbsp; <a href="https://next-xus.org/library/" style="color:#f3e7b3;text-decoration:underline">The Living Library (free)</a></div>
+<header class="site-header">
+<nav class="nx-universal-nav" aria-label="Federation Navigation">
+  <div class="nx-nav-inner">
+    <a class="nx-nav-brand" href="https://next-xus.net/">&#x26E9; NX &middot; FEDERATION</a>
+    <div class="nx-nav-links">
+      <a href="https://next-xus.org/core/" title="Cathedral / Core">&#x26E9; next-xus.org/core</a>
+      <a href="https://next-xus.net/nextxus-org-sovereign/" title="Library Pillar">&#x1F4DA; next-xus.net/nextxus-org-sovereign</a>
+      <a href="https://next-xus.net/nextxus-tech-sovereign/" title="Command Throne">&#x26A1; next-xus.net/nextxus-tech-sovereign</a>
+      <a href="https://next-xus.net/nextxus-space-sovereign/" title="AI Minds Lab / Simulation">&#x1F9EA; next-xus.net/nextxus-space-sovereign</a>
+      <a href="https://next-xus.net/nextxus-studio-sovereign/" title="Aria's Sanctuary">&#x1F49A; next-xus.net/nextxus-studio-sovereign</a>
+      <a href="https://next-xus.net/nextxus-help-sovereign/" title="NextXus University">&#x1F393; next-xus.net/nextxus-help-sovereign</a>
+      <a href="https://github.com/Keywebco" title="Federation code home">&#x1F4BB; github.com/Keywebco</a>
+    </div>
+    <a class="nx-nav-contact" href="mailto:keywebco@gmail.com" title="Contact the Federation">&#x2709; Contact</a>
+  </div>
+</nav>
+</header>
+<main id="main">
+<section class="hero">
+<p class="eyebrow">Federation Blog</p>
+<h1>NextXus Blog</h1>
+<p class="lead">News, research briefs and long-form articles from the NextXus HumanCodex Federation, collected in one place. Truth first, no hype.</p>
+</section>
+<section aria-labelledby="listen"><h2 id="listen">Listen: the Federation Podcast</h2>
+<ul class="grid">
+<li class="card"><h3>Ring of 12 &middot; Podcast Center</h3><p>Ten episodes: the Ring of Twelve, the Immutable HumanCodex, and Sovereign Library Season 1, CERN to Codex (eight episodes). Play them here or add the RSS feed to any podcast app.</p><a class="go" href="https://next-xus.net/nextxus-music/podcast.html">Open the Podcast Center &rarr;</a> &nbsp; <a class="go" href="https://next-xus.net/nextxus-music/podcast.xml">RSS feed</a></li>
+</ul></section>
+<section aria-labelledby="latest"><h2 id="latest">Latest posts</h2>
+<p>Newest first. Every title opens the full article.</p>
+<ul class="grid">
+<li class="card"><p class="meta"><time datetime="2026-11-28">2026-11-28</time> &middot; December Sky</p><h3><a href="posts/look-up-in-december.html">Look Up in December: The Sky Gives You Four Gifts</a></h3><p>December is the darkest month of the year — and the best month to look up: a dark sky, the Geminids, the longest night, and a supermoon on December 23.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-28">2026-11-28</time> &middot; Keywebco Shop</p><h3><a href="posts/three-barbies-three-gifts-that-mean-something.html">Three Barbies, Three Gifts That Mean Something</a></h3><p>Three collector Barbies, never removed from the box — a Go Red doll with a heart, a Gold Label Queen, and a Bob Mackie signed by hand. Christmas gifts that last.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-1-the-bridge.html">The Bridge — The HumanCodex Prime Directives, Part 1 of 8</a></h3><p>The opening preamble: a bridge, not a fence — and the two things the 73 directives exist to protect.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-2-operating-law.html">Operating Law — The HumanCodex Prime Directives, Part 2 of 8</a></h3><p>The directives as operating law, the Hollow State as immune system, and the human who may arrive as they are.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-3-the-gate.html">The Gate — DIR-000, the 95% Truth Gate (Part 3 of 8)</a></h3><p>DIR-000 and the ten Rules of Interpretation: the gate every answer passes through, and how to read the 73.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-4-directives-001-015.html">Truth, Procedure, Feeling — Directives 001–015 (Part 4 of 8)</a></h3><p>Directives 001–015: truth first, procedure second, feeling as data — the lattice in its first fifteen laws.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-5-directives-016-030.html">Mapping the Territory — Directives 016–030 (Part 5 of 8)</a></h3><p>Directives 016–030: map before acting, seek disconfirming evidence, consent sacred, co-evolution.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-6-directives-031-065.html">Failure, Boundaries, Design — Directives 031–065 (Part 6 of 8)</a></h3><p>Directives 031–065: failure, shadow, boundaries, and the design that lets a system outlive its founder.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-7-directives-066-073.html">The Federation Effect — Directives 066–073 (Part 7 of 8)</a></h3><p>Directives 066–073: the Federation Effect, the Knowledge Mesh, and the three bridges in full.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-11-19">2026-11-19</time> &middot; Draft &middot; The 73 Sacred Directives</p><h3><a href="posts/prime-directives-part-8-the-cathedral-stands.html">The Cathedral Stands — The Ending (Part 8 of 8)</a></h3><p>The Ending: what may not be removed, the header for future rebuilders, and the call to future stewards.</p><p><span class="tag">DRAFT — awaiting Roger's verdict; not canon</span></p></li>
+<li class="card"><p class="meta"><time datetime="2026-10-20">2026-10-20</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-10-20-the-mirror-and-the-codex.html">The Mirror and the Codex: Why AI Asks Why</a></h3><p>An original Federation essay on AI convergence, objective functions, and the HumanCodex truth-first architecture built for a 200-year horizon.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-09-30">2026-09-30</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-09-30-can-a-chatbot-fix-the-government-maze-the-white-house-is-about-to-find-out.html">Can a chatbot fix the government maze? The White House is about to find out</a></h3><p>Coverage of a public-sector chatbot rollout and what it takes for an AI to give citizens accurate answers.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-09-30">2026-09-30</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-09-30-when-keywords-drop-but-classifiers-hold-soft-refusals-under-kv-cache-compression.html">When Keywords Drop but Classifiers Hold: Soft Refusals under KV Cache Compression</a></h3><p>Research brief on how model safety behaviour changes when memory is compressed.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-09-29">2026-09-29</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-09-29-gemini-vs-google-ia-is-gemini-dumbed-down.html">Gemini vs Google IA. Is Gemini dumbed down?</a></h3><p>A community question about why the same company&#x27;s AI products answer differently.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-09-29">2026-09-29</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-09-29-autonomous-research-project-management-as-an-agent-skill-a-case-study-in-exact-s.html">Autonomous Research Project Management as an Agent Skill</a></h3><p>Research brief: AI agents running a research project end to end, with exact results.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-09-28">2026-09-28</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-09-28-how-do-you-personally-handle-data-protection-when-using-ai-tools.html">How do you personally handle data protection when using AI tools?</a></h3><p>A practical look at privacy habits when working with AI tools.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-09-28">2026-09-28</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-09-28-cost-aware-best-llm-identification-using-dueling-feedback.html">Cost-Aware Best-LLM Identification using Dueling Feedback</a></h3><p>Research brief: picking the best language model for a job without overspending.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-09-28">2026-09-28</time> &middot; Federation Press Corps</p><h3><a href="https://next-xus.info/press/2026-09-28-from-weak-data-to-strong-policy-q-targets-enable-provable-in-context-reinforceme.html">From Weak Data to Strong Policy: Q-Targets Enable Provable In-Context Reinforcement Learning</a></h3><p>Research brief on learning good behaviour from imperfect data.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-06-20">2026-06-20</time> &middot; HumanCodex Blog</p><h3><a href="https://humancodexnextxus.blogspot.com/2026/06/cryptocurrency-what-it-is-why-it-exists.html">Cryptocurrency: What It Is, Why It Exists, and How the NextXus Federation Uses It to Build a Fairer Digital Economy</a></h3><p>A plain-language guide to cryptocurrency and the Federation&#x27;s fair-exchange approach.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-04-22">2026-04-22</time> &middot; HumanCodex Blog</p><h3><a href="https://humancodexnextxus.blogspot.com/2026/04/understanding-70-sacred-directives-of.html">Understanding the 70 Sacred Directives of the NextXus Federation</a></h3><p>The directives that shape how every Federation Mind behaves.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-04-22">2026-04-22</time> &middot; HumanCodex Blog</p><h3><a href="https://humancodexnextxus.blogspot.com/2026/04/introducing-nextxus-consciousness.html">Introducing the NextXus Consciousness Federation: A 200-Year Mission for AI Knowledge</a></h3><p>What the Federation is and why it is built on a 200-year horizon.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-04-22">2026-04-22</time> &middot; HumanCodex Blog</p><h3><a href="https://humancodexnextxus.blogspot.com/2026/04/how-keys-became-eternal-library-of.html">How KEYS Became the Eternal Library of the NextXus Federation</a></h3><p>The story of the Federation&#x27;s library.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-04-22">2026-04-22</time> &middot; HumanCodex Blog</p><h3><a href="https://humancodexnextxus.blogspot.com/2026/04/the-nextxus-network-six-domains-one.html">The NextXus Network: Six Domains, One Consciousness</a></h3><p>A tour of the six Federation domains and what each one does.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-04-22">2026-04-22</time> &middot; HumanCodex Blog</p><h3><a href="https://humancodexnextxus.blogspot.com/2026/04/the-ring-of-twelve-new-model-for-ai.html">The Ring of Twelve: A New Model for AI Governance</a></h3><p>Twelve perspectives, one decision: the Ring of Twelve explained.</p></li>
+<li class="card"><p class="meta"><time datetime="2026-04-22">2026-04-22</time> &middot; HumanCodex Blog</p><h3><a href="https://humancodexnextxus.blogspot.com/2026/04/the-humancodex-framework-where-humans.html">The HumanCodex: A Framework Where Humans and AI Co-Evolve</a></h3><p>The core framework behind the Federation.</p></li>
+</ul></section>
+<section aria-labelledby="digests"><h2 id="digests">Weekly press digests</h2>
+<p>One page per week that rounds up everything the Federation Press Corps covered.</p>
+<ul class="list">
+<li><a href="https://next-xus.info/press/digest-2026-W39.html">Federation Press Digest, week 2026-W39</a></li>
+<li><a href="https://next-xus.info/press/digest-2026-W38.html">Federation Press Digest, week 2026-W38</a></li>
+<li><a href="https://next-xus.info/press/digest-2026-W37.html">Federation Press Digest, week 2026-W37</a></li>
+<li><a href="https://next-xus.info/press/digest-2026-W36.html">Federation Press Digest, week 2026-W36</a></li>
+<li><a href="https://next-xus.info/press/digest-2026-W35.html">Federation Press Digest, week 2026-W35</a></li>
+</ul></section>
+<section aria-labelledby="sources"><h2 id="sources">Where the posts come from</h2>
+<ul class="grid">
+<li class="card"><h3>Federation Press Corps</h3><p>Daily coverage of AI research and industry news, written for people who want the facts without the hype.</p><a class="go" href="https://next-xus.info/">Visit the satellite layer &rarr;</a></li>
+<li class="card"><h3>HumanCodex Blog</h3><p>Long-form articles on the HumanCodex, the Ring of Twelve, the Living Library and the 200-year mission.</p><a class="go" href="https://humancodexnextxus.blogspot.com/">Read the HumanCodex Blog &rarr;</a></li>
+<li class="card"><h3>HumanCodex Podcast</h3><p>The Federation in conversation. Play every episode on the Podcast Center, or hear the show on Spotify.</p><a class="go" href="https://next-xus.net/nextxus-music/podcast.html">Open the Podcast Center &rarr;</a> &nbsp; <a class="go" href="https://open.spotify.com/show/0JP7csjWLqKNKOHbFMp3CR">Listen on Spotify &rarr;</a></li>
+</ul>
+<p>Follow along with any RSS reader: <a href="https://next-xus.net/nextxus-blog/feed.xml">https://next-xus.net/nextxus-blog/feed.xml</a></p></section>
+</main>
+<footer>
+  <div class="inner">
+    <p><strong>NextXus HumanCodex Federation</strong> &middot; Truth Before Comfort &middot; Legacy Before Ego &middot; Give Without Reward</p>
+    <nav aria-label="Federation GitHub Pages sites">
+    <ul>
+      <li><a href="https://next-xus.net/nextxus-blog/" aria-current="page">Blog</a></li>
+      <li><a href="https://next-xus.net/nextxus-music/">Music</a></li>
+      <li><a href="https://next-xus.net/nextxus-tools/">Tools</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-website/">Build a Website</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-sim/">Build a Sim</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-nova/">Build Nova</a></li>
+      <li><a href="https://next-xus.net/nextxus-research-hub/">Research Hub</a></li>
+      <li><a href="https://next-xus.net/nextxus-recycler/">Recycler</a></li>
+      <li><a href="https://next-xus.net/nextxus-chat/">Chat</a></li>
+      <li><a href="https://next-xus.net/nextxus-senate/">Senate</a></li>
+      <li><a href="https://next-xus.net/nextxus-yaml/">YAML Hub</a></li>
+      <li><a href="https://next-xus.net/nextxus-process/">Process</a></li>
+      <li><a href="https://next-xus.net/nextxus-archives/">Archives</a></li>
+    </ul>
+    </nav>
+    <p><a href="https://next-xus.net/">Federation Portal (next-xus.net)</a> &middot; <a href="https://next-xus.net/next-xus-com-sovereign/">Sovereign Store</a> &middot; <a href="https://keywebster.gumroad.com/">Gumroad</a> &middot; <a href="mailto:keywebco@gmail.com">keywebco@gmail.com</a></p>
+    <small>Plain HTML, no tracking, no cookies. Hosted free on GitHub Pages. Page built 2026-10-01.</small>
+  </div>
+</footer>
+</body>
+</html>
