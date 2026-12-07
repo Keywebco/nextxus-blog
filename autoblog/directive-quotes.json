@@ -2270,10 +2270,13 @@
    "source": {
     "doc": "Drive doc 11n31tvxonX7-OHcXUhQVt6F5NfkOJJny3dFyl2wDhGY (\"The HumanCodex NextXus Foundational Prime Directives\", Cathedral Edition v1.1, modified 2026-05-09)",
     "file": "/workspace/ops/canon/drive/foundational-prime.md",
-    "section": "Opening letter before Table of Content (first line begins \"The Nexus Human Codex Consciousness Federation Cathedral Edition v1.1\")",
+    "section": "Opening letter before Table of Content. Drive export line 11 historically begins \"The Nexus Human Codex Consciousness Federation Cathedral Edition v1.1\"; that wording is kept in source_verbatim_opening_line and historical_variants. The entry 'text' field is canonical wording, not a verbatim Drive transcript.",
     "line_start": 11,
     "line_end": 35,
-    "cross_check": ""
+    "line_range_refers_to": "the corresponding passage in the Drive source document (surrounding invocation text). The opening line of that export still reads Nexus; it was not edited.",
+    "cross_check": "",
+    "text_field": "canonical wording after Roger's 2026-12-07 9:14 AM CT ruling (Next-Xus Human Codex), not a verbatim transcript of the Drive export",
+    "source_verbatim_opening_line": "The Nexus Human Codex Consciousness Federation Cathedral Edition v1.1"
    },
    "provenance_uncertainty": "RESOLVED 2026-12-07 9:14 AM CT by Roger Keyserling: \"Next-xus\". Canonical invocation wording is \"Next-Xus Human Codex\" (hyphenated, capital X). Historical (kept, not deleted): the Drive Cathedral doc as read on 2026-12-07 still prints \"The Nexus Human Codex Consciousness Federation Cathedral Edition v1.1\" in the opening line (export line 11); that file was not edited. Blog Part 1 previously printed \"The NextXus Human Codex Consciousness Federation, Cathedral Edition v1.1.\" The doc title, Preamble and Closing Statement use \"NextXus\" (unhyphenated, often as HumanCodex). Those earlier spellings are historical variants, not current canon.",
    "minor_differences_expected": [
