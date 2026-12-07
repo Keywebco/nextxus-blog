@@ -450,6 +450,17 @@ def gate(page_html, title, summary, body, topic, writer_model):
         reasons.append("mentions Grok/xAI")
     if SECRETISH.search(page_html):
         reasons.append("secret-like string present")
+    try:
+        if str(AB) not in sys.path:
+            sys.path.insert(0, str(AB))
+        import canon_gate
+        for finding in canon_gate.check_text(page_html, "post.html"):
+            msg = finding["msg"]
+            if ": " in msg:
+                msg = msg.split(": ", 1)[1]
+            reasons.append("canon: " + msg)
+    except Exception as e:
+        reasons.append(f"canon gate could not run: {e}")
     for href in sorted(set(links_in(page_html))):
         if href.startswith(("#", "mailto:")):
             continue
