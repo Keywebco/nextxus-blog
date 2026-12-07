@@ -284,7 +284,15 @@ def check_text(text: str, filename: str = "", canon: dict | None = None) -> list
     return findings
 
 
+def _is_archive_path(fn: str) -> bool:
+    """Old copies under archive/ are kept for history; they are not current canon."""
+    p = (fn or "").replace("\\", "/").lstrip("./")
+    return p.startswith("archive/") or "/archive/" in f"/{p}"
+
+
 def check_file(path: Path, canon: dict | None = None) -> list[dict]:
+    if _is_archive_path(str(path)):
+        return []
     return check_text(path.read_text(encoding="utf-8", errors="replace"), str(path), canon)
 
 
@@ -297,6 +305,8 @@ def check_pr(repo, files, sha=None, get_file=None, canon=None):
     for f in files or []:
         fn = f.get("filename") or ""
         if f.get("status") == "removed":
+            continue
+        if _is_archive_path(fn):
             continue
         if not fn.lower().endswith(CONTENT_EXT):
             continue
