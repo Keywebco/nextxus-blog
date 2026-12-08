@@ -22,11 +22,11 @@ on:
         default: ""
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: write
-  pages: write
+  contents: write      # push the proposal branch
+  pull-requests: write # open the post PR
+  issues: write        # record a gate failure on the autoblog-gate issue
+  actions: write       # dispatch federation-advisor.yml
+  # pages: write removed: this workflow does not deploy Pages.
 
 concurrency:
   group: daily-blog-writer
