@@ -313,10 +313,29 @@ def gatekeeper_call(prompt):
     raise RuntimeError(f"gatekeeper failed: {last}")
 
 
+CHECKER_MAX_TOKENS = int(os.environ.get("AUTOBLOG_CHECKER_MAX_TOKENS", "2500"))
+WRITER_MAX_TOKENS = int(os.environ.get("AUTOBLOG_WRITER_MAX_TOKENS", "4000"))
+
+
 def writer_call(system, user):
+    """Writer model call.
+
+    MiMo (mimo-v2.6-flash) is a reasoning model: its hidden reasoning counts
+    against max_tokens. The gatekeeper's GET /ask always sends max_tokens=1024,
+    so MiMo used most of that budget thinking and returned either a cut-off
+    draft (the 254-280 word failures) or no text at all (gatekeeper logs
+    "Provider failed: mimo empty reply" while MiMo itself answered HTTP 200).
+    POST /ask lets the caller set max_tokens (up to 4000) and pins MiMo with
+    raw=true, so no vault text is mixed in. Tested 2026-12-08: same prompt,
+    1024 tokens -> 18 words; 4000 tokens -> 538 words.
+    """
     for name in ("mimo", "deepseek"):
         if os.environ.get(OPENAI_COMPAT[name][2]):
-            return direct_call(name, system, user, temperature=0.6)
+            return direct_call(name, system, user, max_tokens=WRITER_MAX_TOKENS, temperature=0.6)
+    try:
+        return gatekeeper_post_ask(system, user, "mimo", max_tokens=WRITER_MAX_TOKENS, backoff=(15, 30))
+    except Exception as e:
+        log(f"writer POST mimo failed ({str(e)[:120]}); trying the GET /ask chain")
     return gatekeeper_call(system + "\n\n" + user + "\n\n(The prompt uses \u00b6 for line breaks. Answer with normal line breaks.)")
 
 
@@ -348,7 +367,7 @@ def checker_call(system, user, writer_model):
         if provider == wprov or provider in BANNED_PROVIDERS:
             continue
         try:
-            return gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(20, 40))
+            return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, backoff=(20, 40))
         except Exception as e:
             errors.append(f"{provider}: {str(e)[:140]}")
             log(f"claim checker {provider} failed: {str(e)[:140]}")
