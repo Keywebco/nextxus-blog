@@ -50,6 +50,17 @@ FORBIDDEN_TEXT = [
     re.compile(r"emergentagent|onrender\.com", re.I),
 ]
 SECRETISH = re.compile(r"(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{30,})")
+# Public legacy site names that Roger ordered swapped to the four next-xus domains.
+# Applied to source text before the model sees it, so a draft does not copy them.
+LEGACY_SITE = re.compile(
+    r"(?<![\w-])(?:https?://)?(?:www\.)?(?:"
+    r"nextxus\.(?:online|studio|tech|org|help|space|net|info|com|biz)"
+    r"|next-xus\.com"
+    r"|keywebco\.github\.io"
+    r"|[\w.-]*onrender\.com"
+    r"|emergentagent[\w.-]*)(?![\w-])",
+    re.I,
+)
 MIN_WORDS, MAX_WORDS = 380, 720
 
 
@@ -202,10 +213,18 @@ def direct_call(name, system, user, max_tokens=1400, temperature=0.4):
 
 
 def gatekeeper_headers():
-    """Auth for the gatekeeper's /ask (locked down 2026-12-06). Sends the
-    optional shared key from the GATEKEEPER_ASK_KEY repo secret when one is
-    set, and always sends this job's own GitHub token, which the gatekeeper
-    checks with GitHub (no secret to store). Neither value is ever logged."""
+    """Auth for the gatekeeper's /ask (lockdown live 2026-12-08).
+
+    Why X-GitHub-Actions-Token is sent: federation-gatekeeper app/ask_guard.py
+    classifies a caller as ACTIONS only when this header holds the job's own
+    ${{ github.token }}. The gatekeeper checks that token with GitHub
+    GET /installation/repositories and accepts it only when the repositories
+    belong to the Keywebco org. It does not use the token to change the repo.
+    A GitHub Actions runner has no Federation Origin/Referer, so without this
+    header (and without the optional GATEKEEPER_ASK_KEY secret) the call is
+    anonymous and shares the 20-requests-per-hour per-IP cap. The token is
+    minted for this job and expires when the job ends. It is never logged.
+    """
     h = {}
     key = os.environ.get("GATEKEEPER_ASK_KEY", "").strip()
     if key:
@@ -216,7 +235,7 @@ def gatekeeper_headers():
     return h
 
 
-def gatekeeper_post_ask(system, user, provider, max_tokens=900):
+def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)):
     """POST /ask with a pinned provider and no fallback.
 
     raw=true means the gatekeeper adds no vault text. The named provider
@@ -256,7 +275,7 @@ def gatekeeper_post_ask(system, user, provider, max_tokens=900):
             last = e
             log(f"gatekeeper POST {provider} attempt {attempt + 1} failed: {str(e)[:120]}")
             if attempt < 2:
-                time.sleep(12)
+                time.sleep(backoff[min(attempt, len(backoff) - 1)])
     raise RuntimeError(f"gatekeeper POST {provider} failed: {last}")
 
 
@@ -320,8 +339,20 @@ def checker_call(system, user, writer_model):
             log(f"direct checker {name} failed ({str(e)[:80]}); trying gatekeeper Gemini")
             break
     if wprov == "gemini":
-        raise RuntimeError("writer already used gemini; cannot check with the same family, and no other checker key is set")
-    return gatekeeper_post_ask(system, user, "gemini", max_tokens=900)
+        # Writer already used Gemini; check with another non-Grok provider.
+        order = ["deepai"]
+    else:
+        order = ["gemini", "deepai"]
+    errors = []
+    for provider in order:
+        if provider == wprov or provider in BANNED_PROVIDERS:
+            continue
+        try:
+            return gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(20, 40))
+        except Exception as e:
+            errors.append(f"{provider}: {str(e)[:140]}")
+            log(f"claim checker {provider} failed: {str(e)[:140]}")
+    raise RuntimeError("claim check failed closed; no non-writer checker answered: " + "; ".join(errors))
 
 
 # ---------------------------------------------------------------- writing
@@ -340,7 +371,9 @@ def write_post(topic):
                  "Where the source says historians disagree, say so.") if topic["kind"] == "library" else \
                 ("This is a live Federation page. Explain plainly what it is, who it helps, and how to try it.")
     user = (f"TOPIC: {topic['label']}\n{kind_note}\n"
-            "Write 450 to 600 words. Output EXACTLY this format:\n"
+            "Write about 550 words. Aim for 500 to 650 words. Do not write fewer than 420 words, "
+            "and do not write more than 700 words. Develop each point from the source in plain sentences "
+            "instead of stopping early. Output EXACTLY this format:\n"
             "TITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
             f"SOURCE TEXT:\n{src}")
     text, model = writer_call(WRITER_SYSTEM, user)
@@ -354,6 +387,44 @@ def write_post(topic):
     body = m_b.group(1).strip()
     body = re.sub(r"https?://\S+", "", body)  # links are added by the writer script only
     return title, summary, body, model
+
+
+def word_count(body):
+    return len(re.findall(r"\b\w+\b", body or ""))
+
+
+def expand_post(topic, title, summary, body, writer_model):
+    """One expansion pass when the draft is under the 380-word minimum.
+
+    Uses the same writer provider. Does not invent facts: the prompt says
+    to add only material that is in the source.
+    """
+    src = topic["source_text"][:2600]
+    user = (
+        f"TOPIC: {topic['label']}\n"
+        f"The draft below is {word_count(body)} words. Expand it to about 550 words "
+        "(at least 420, no more than 700). Keep the same title and summary. "
+        "Add detail only from the SOURCE TEXT. Do not invent numbers, dates, names, quotes or features. "
+        "No links or URLs. No markdown except '## ' headings.\n"
+        "Output EXACTLY this format:\n"
+        "TITLE: <title>\nSUMMARY: <summary>\nBODY:\n<paragraphs>\n\n"
+        f"DRAFT BODY:\n{body}\n\nSOURCE TEXT:\n{src}"
+    )
+    text, model = writer_call(WRITER_SYSTEM, user)
+    m_t = re.search(r"^TITLE:\s*(.+)$", text, re.M)
+    m_s = re.search(r"^SUMMARY:\s*(.+)$", text, re.M)
+    m_b = re.search(r"^BODY:\s*\n(.*)$", text, re.S | re.M)
+    if not (m_t and m_b):
+        log("expand pass did not follow the format; keeping the short draft")
+        return title, summary, body, writer_model
+    new_title = m_t.group(1).strip().strip('"*# ') or title
+    new_summary = (m_s.group(1).strip().strip('"* ') if m_s else summary) or summary
+    new_body = re.sub(r"https?://\S+", "", m_b.group(1).strip())
+    if word_count(new_body) <= word_count(body):
+        log(f"expand pass did not grow the draft ({word_count(body)} -> {word_count(new_body)} words); keeping original")
+        return title, summary, body, writer_model
+    log(f"expand pass: {word_count(body)} -> {word_count(new_body)} words ({model})")
+    return new_title, new_summary, new_body, model
 
 
 def slugify(s):
@@ -574,7 +645,20 @@ def main():
             log(f"attempt {n}: topic {topic['id']} ({topic['label']}), {len(topic['source_text'])} source chars")
             if len(topic["source_text"]) < 600:
                 raise RuntimeError("source text too thin to write from")
+            topic["source_text"] = LEGACY_SITE.sub("next-xus.net", topic["source_text"])
+            leftover = None
+            for rx in FORBIDDEN_TEXT:
+                m = rx.search(topic["source_text"])
+                if m:
+                    leftover = m.group(0)
+                    break
+            if leftover:
+                summary_line(f"SKIP attempt {n} topic {topic['id']}: source still names a legacy domain ({leftover}); trying another topic")
+                kind = "pages" if kind == "library" else "library"
+                continue
             title, summ, body, writer_model = write_post(topic)
+            if word_count(body) < MIN_WORDS:
+                title, summ, body, writer_model = expand_post(topic, title, summ, body, writer_model)
             slug = f"{date_ct}-{slugify(title)}"
             if (POSTS / f"{slug}.html").exists():
                 slug += f"-{now_utc.strftime('%H%M')}"
