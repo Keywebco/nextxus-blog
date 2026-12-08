@@ -1,0 +1,42 @@
+{
+  "_note": "Topic pool for the daily blog writer. Every source must be a live Federation page on next-xus.net, next-xus.org, next-xus.info or next-xus.biz. Add pages here; used topics are tracked in autoblog/topics-log.json so nothing repeats.",
+  "pages": [
+    {"id": "page-portal", "url": "https://next-xus.net/", "label": "The Federation Portal"},
+    {"id": "page-org", "url": "https://next-xus.org/", "label": "The HumanCodex member and learning center"},
+    {"id": "page-info", "url": "https://next-xus.info/", "label": "Free Satellites"},
+    {"id": "page-biz", "url": "https://next-xus.biz/", "label": "The Federation desktop"},
+    {"id": "page-dragon", "url": "https://next-xus.net/dragon/", "label": "The Dragon Companion"},
+    {"id": "page-blog-generator", "url": "https://next-xus.net/blog-generator/", "label": "The Blog Generator"},
+    {"id": "page-tools", "url": "https://next-xus.net/nextxus-tools/", "label": "The Federation tools directory"},
+    {"id": "page-core", "url": "https://next-xus.org/core/", "label": "The Cathedral core and the Truth Gate"},
+    {"id": "page-workspace", "url": "https://next-xus.net/workspace/", "label": "The Federation Workspace"},
+    {"id": "page-iframe-pages", "url": "https://next-xus.net/iframe-pages/", "label": "The Iframe Pages Maker"},
+    {"id": "page-tools-suite", "url": "https://next-xus.net/tools-suite/", "label": "The Federation tools suite"},
+    {"id": "page-music", "url": "https://next-xus.net/nextxus-music/", "label": "Voices, the Federation music player"},
+    {"id": "page-senate", "url": "https://next-xus.net/nextxus-senate/", "label": "The Federation Senate"},
+    {"id": "page-research-hub", "url": "https://next-xus.net/nextxus-research-hub/", "label": "The Research Hub and free API stack"},
+    {"id": "page-process", "url": "https://next-xus.net/nextxus-process/", "label": "How the Federation builds"},
+    {"id": "page-yaml", "url": "https://next-xus.net/nextxus-yaml/", "label": "The YAML Hub"},
+    {"id": "page-archives", "url": "https://next-xus.net/nextxus-archives/", "label": "The Federation Archives"},
+    {"id": "page-recycler", "url": "https://next-xus.net/nextxus-recycler/", "label": "The Recycler"},
+    {"id": "page-build-sim", "url": "https://next-xus.net/nextxus-build-sim/", "label": "Build a Sim"},
+    {"id": "page-build-website", "url": "https://next-xus.net/nextxus-build-website/", "label": "Build a Website"},
+    {"id": "page-build-nova", "url": "https://next-xus.net/nextxus-build-nova/", "label": "Build Nova"},
+    {"id": "page-chat", "url": "https://next-xus.net/nextxus-chat/", "label": "The Federation chat"},
+    {"id": "page-store", "url": "https://next-xus.net/store.html", "label": "The Federation book store"},
+    {"id": "page-career-sims", "url": "https://next-xus.net/career-sims/", "label": "Career Sims"},
+    {"id": "page-skos", "url": "https://next-xus.net/sovereign-knowledge-os/", "label": "Sovereign Knowledge OS"},
+    {"id": "page-library", "url": "https://next-xus.org/library/", "label": "The Galactic Library"},
+    {"id": "page-ring-of-12", "url": "https://next-xus.net/ring-of-12/", "label": "The Ring of Twelve"},
+    {"id": "page-lasting-edition", "url": "https://next-xus.net/nextxus-lasting-edition/", "label": "The Lasting Edition"},
+    {"id": "page-course-hub", "url": "https://next-xus.net/nextxus-ai-course-hub/", "label": "NextXus University course hub"},
+    {"id": "page-throne-room", "url": "https://next-xus.net/throne-room/", "label": "The Throne Room"}
+  ],
+  "library": {
+    "base": "https://next-xus.org/library/",
+    "list": "https://next-xus.org/library/data/list.json",
+    "manifest": "https://next-xus.org/library/data/manifest.json",
+    "revised_files_api": "https://api.github.com/repos/Keywebco/nextxus-humancodex/contents/library/data"
+  },
+  "rotation": ["library", "pages", "library"]
+}
