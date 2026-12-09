@@ -13,7 +13,9 @@ The writer and the claim checker must be DIFFERENT providers.
              (raw=true, no vault text). No repo secret is required. A
              GEMINI_API_KEY or DEEPSEEK_API_KEY repo secret is an optional
              override, still a different family from the writer. If Gemini
-             fails, the gate fails closed and nothing is published.
+             fails, DeepSeek then DeepAI are tried (never the writer's own
+             provider, never Grok). If none answers, the gate fails closed
+             and nothing is published.
 Secrets are read from the environment only and never printed.
 """
 import datetime as dt
@@ -359,9 +361,13 @@ def checker_call(system, user, writer_model):
             break
     if wprov == "gemini":
         # Writer already used Gemini; check with another non-Grok provider.
-        order = ["deepai"]
+        order = ["deepseek", "deepai"]
     else:
-        order = ["gemini", "deepai"]
+        # DeepSeek is a different family from the MiMo writer, so it is a
+        # valid second checker when Gemini is down (Gemini 503s on Dec 9).
+        # provider == writer is still skipped below; the gate still fails
+        # closed if none answers.
+        order = ["gemini", "deepseek", "deepai"]
     errors = []
     for provider in order:
         if provider == wprov or provider in BANNED_PROVIDERS:
@@ -383,6 +389,40 @@ WRITER_SYSTEM = (
 )
 
 
+def _clean_labels(text):
+    """Undo common model decoration around the format labels.
+
+    Models often answer "**TITLE:** x", "## TITLE: x", "Title: x" or
+    "BODY: first paragraph" on one line. The content rules are unchanged;
+    only the label markup is normalized so a good draft is not thrown away.
+    """
+    t = (text or "").replace("\r\n", "\n").strip()
+    t = re.sub(r"^```[a-zA-Z]*\n|\n```\s*$", "", t)
+    t = re.sub(r"(?im)^[ \t]*[#>*_ ]*(TITLE|SUMMARY|BODY)[*_ ]*:[*_]*[ \t]*",
+               lambda m: m.group(1).upper() + ": ", t)
+    # "BODY: text on the same line" -> "BODY:\ntext"
+    t = re.sub(r"(?m)^BODY: +(\S)", r"BODY:\n\1", t)
+    t = re.sub(r"(?m)^BODY: *$", "BODY:", t)
+    return t
+
+
+def parse_draft(text):
+    t = _clean_labels(text)
+    m_t = re.search(r"^TITLE:\s*(.+)$", t, re.M)
+    m_s = re.search(r"^SUMMARY:\s*(.+)$", t, re.M)
+    m_b = re.search(r"^BODY:\s*\n(.*)$", t, re.S | re.M)
+    return m_t, m_s, m_b
+
+
+def format_hint(text):
+    """Short, safe description of a reply that failed the format, for the log
+    and issue #10. Public draft text only; anything secret-shaped is masked."""
+    t = text or ""
+    labels = [l for l in ("TITLE", "SUMMARY", "BODY") if re.search(rf"(?im)^\W*{l}\W*:", t)]
+    head = SECRETISH.sub("[masked]", " ".join(t.split())[:120])
+    return f"{word_count(t)} words, labels found: {','.join(labels) or 'none'}, starts: {head!r}"
+
+
 def write_post(topic):
     src = topic["source_text"][:2600]
     kind_note = ("This is one entry of the Galactic Library, the Federation's free history library of poems with "
@@ -396,11 +436,9 @@ def write_post(topic):
             "TITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
             f"SOURCE TEXT:\n{src}")
     text, model = writer_call(WRITER_SYSTEM, user)
-    m_t = re.search(r"^TITLE:\s*(.+)$", text, re.M)
-    m_s = re.search(r"^SUMMARY:\s*(.+)$", text, re.M)
-    m_b = re.search(r"^BODY:\s*\n(.*)$", text, re.S | re.M)
+    m_t, m_s, m_b = parse_draft(text)
     if not (m_t and m_s and m_b):
-        raise RuntimeError("writer output did not follow the format")
+        raise RuntimeError(f"writer output did not follow the format ({model}, {format_hint(text)})")
     title = m_t.group(1).strip().strip('"*# ')
     summary = m_s.group(1).strip().strip('"* ')
     body = m_b.group(1).strip()
@@ -430,11 +468,9 @@ def expand_post(topic, title, summary, body, writer_model):
         f"DRAFT BODY:\n{body}\n\nSOURCE TEXT:\n{src}"
     )
     text, model = writer_call(WRITER_SYSTEM, user)
-    m_t = re.search(r"^TITLE:\s*(.+)$", text, re.M)
-    m_s = re.search(r"^SUMMARY:\s*(.+)$", text, re.M)
-    m_b = re.search(r"^BODY:\s*\n(.*)$", text, re.S | re.M)
+    m_t, m_s, m_b = parse_draft(text)
     if not (m_t and m_b):
-        log("expand pass did not follow the format; keeping the short draft")
+        log(f"expand pass did not follow the format ({model}, {format_hint(text)}); keeping the short draft")
         return title, summary, body, writer_model
     new_title = m_t.group(1).strip().strip('"*# ') or title
     new_summary = (m_s.group(1).strip().strip('"* ') if m_s else summary) or summary

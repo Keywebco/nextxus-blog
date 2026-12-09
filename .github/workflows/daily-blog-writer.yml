@@ -58,6 +58,15 @@ jobs:
         run: |
           python3 autoblog/writer.py && echo "passed=true" >> "$GITHUB_OUTPUT" || echo "passed=false" >> "$GITHUB_OUTPUT"
 
+      - name: Flag a run that proposed no post
+        # The job still ends green (a failed gate is not a broken workflow),
+        # but a warning annotation and summary line make "nothing published"
+        # visible to anyone reading the run, the checks API, or a health bot.
+        if: steps.gate.outputs.passed != 'true'
+        run: |
+          echo "::warning title=No post proposed::The quality gate passed no post this run. Nothing was published. See the autoblog-gate issue for reasons."
+          echo "POSTS_PROPOSED=0 (gate passed no post; nothing published)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Open the pull request
         if: steps.gate.outputs.passed == 'true'
         id: pr
