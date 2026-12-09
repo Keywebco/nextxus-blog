@@ -396,6 +396,11 @@ def parse_draft(text):
     m_t = re.search(r"^TITLE:\s*(.+)$", t, re.M)
     m_s = re.search(r"^SUMMARY:\s*(.+)$", t, re.M)
     m_b = re.search(r"^BODY:\s*\n(.*)$", t, re.S | re.M)
+    if m_t and m_s and not m_b:
+        # Some replies drop the BODY: label and simply continue after the
+        # SUMMARY line. Take the text after it as the body; every gate check
+        # (length, numbers, cut-off, claim check) still applies to it.
+        m_b = re.search(r"^SUMMARY:[^\n]*\n\s*(\S.*)$", t, re.S | re.M)
     return m_t, m_s, m_b
 
 
@@ -593,7 +598,8 @@ def numbers_unsupported(text, source, date_ct):
     source does not contain. The current year and the post date are allowed.
     'one' is not checked: it is ordinary prose, not a count."""
     allowed = {date_ct[:4], str(int(date_ct[:4]) - 1), str(int(date_ct[5:7])), str(int(date_ct[8:10]))}
-    src_digits = {_norm_num(m) for m in NUM_RE.findall(source)}
+    # looser than NUM_RE: "v1.1" or "(3-in-1)" in the source still supply 1.1, 3, 1
+    src_digits = {_norm_num(m) for m in re.findall(r"\d[\d,]*(?:\.\d+)?", source)}
     src_words = {w.lower() for w in re.findall(r"[A-Za-z]+", source)}
     missing = []
     for m in NUM_RE.findall(text):
@@ -673,6 +679,8 @@ def gate(page_html, title, summary, body, topic, writer_model):
             reasons.append(f"forbidden domain text: {m.group(0)}")
     if re.search(r"\b(grok|x\.ai)\b", body, re.I):
         reasons.append("mentions Grok/xAI")
+    if re.search(r"\b(the|this) source\b", f"{title} {summary} {body}", re.I):
+        reasons.append("draft talks about 'the source' instead of the subject")
     if not ends_cleanly(body):
         reasons.append("draft ends mid-sentence or on a heading (cut off)")
     date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")
