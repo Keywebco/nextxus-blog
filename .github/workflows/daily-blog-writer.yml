@@ -3,8 +3,9 @@
 # only, Federation AI providers only (never Grok/xAI).
 #
 # Builder/advisor rule (Roger, Dec 6 2026, 10:44 AM CT): this workflow only
-# proposes. It opens a PR and records the writer model. The claim check uses
-# a different provider (Gemini by default). federation-advisor.yml is then
+# proposes. It opens a PR and records the writer model. The claim check needs
+# TWO providers, neither the writer's own (DeepSeek and Gemini by default),
+# to both pass; one FAIL or one unavailable checker blocks the post. federation-advisor.yml is then
 # dispatched with input `pr` and decides the merge. This workflow does not
 # merge on its own.
 name: Daily blog writer
@@ -48,8 +49,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           AUTOBLOG_KIND: ${{ github.event.inputs.kind }}
           # Optional direct provider keys. Not required: the claim checker
-          # defaults to gatekeeper POST /ask with provider gemini (different
-          # from the writer, which uses MiMo). A key here is an override.
+          # defaults to gatekeeper POST /ask pinned to deepseek and gemini
+          # (different from the writer, which uses MiMo). A key here is an override.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           MIMO_API_KEY: ${{ secrets.MIMO_API_KEY }}
@@ -91,7 +92,7 @@ jobs:
           print(f"- Source: {m['source']}")
           print(f"- Writer model: `{m['writer_model']}`")
           print(f"- Claim checker model (different provider): `{m['checker_model']}`")
-          print("- Gate: links 200, Federation links only next-xus.net/.org/.info/.biz, no DRAFT/noindex, length bounds, claim check PASS.\n")
+          print("- Gate: links 200, Federation links only next-xus.net/.org/.info/.biz, no DRAFT/noindex, length bounds, every number in the source, no cut-off ending, claim check PASS from two providers.\n")
           print("<details><summary>Claim checker report</summary>\n\n```\n" + m["checker_report"] + "\n```\n</details>")
           PY
           title=$(python3 -c "import json;print('Blog: '+json.load(open('autoblog/last-pass.json'))['title'])")
