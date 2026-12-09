@@ -478,6 +478,47 @@ def expand_post(topic, title, summary, body, writer_model):
     return new_title, new_summary, new_body, model
 
 
+def quick_problems(title, summary, body, topic):
+    """The deterministic checks, so one repair pass can be tried before the gate."""
+    out = []
+    date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")
+    nums = numbers_unsupported(f"{title}\n{summary}\n{body}", topic["source_text"][:6000], date_ct)
+    if nums:
+        out.append("These numbers are NOT in the source text, so every sentence using them must be removed or "
+                   "reworded without them: " + ", ".join(nums[:15]))
+    if re.search(r"\b(the|this) source\b", f"{title} {summary} {body}", re.I):
+        out.append("Do not write 'the source' or 'this source'; just state the facts.")
+    if not ends_cleanly(body):
+        out.append("The draft is cut off. It must end on a complete sentence.")
+    return out
+
+
+def repair_post(topic, title, summary, body, problems, writer_model):
+    """One rewrite pass that fixes the listed problems. Adds nothing new:
+    only source material may stay. Returns the original draft if the reply is unusable."""
+    src = topic["source_text"][:4000]
+    user = (
+        f"TOPIC: {topic['label']}\nFix the DRAFT below. Problems found by the checker:\n- " + "\n- ".join(problems) + "\n"
+        "Keep only what the SOURCE TEXT supports. Do not add numbers, dates, names or claims from outside the source. "
+        "Keep about 450 to 650 words, no links, no markdown except '## ' headings, and end on a complete sentence.\n"
+        "Output EXACTLY this format:\nTITLE: <title>\nSUMMARY: <summary>\nBODY:\n<paragraphs>\n\n"
+        f"DRAFT TITLE: {title}\nDRAFT SUMMARY: {summary}\nDRAFT BODY:\n{body}\n\nSOURCE TEXT:\n{src}"
+    )
+    try:
+        text, model = writer_call(WRITER_SYSTEM, user)
+    except Exception as e:
+        log(f"repair pass could not run ({str(e)[:100]}); keeping the draft")
+        return title, summary, body, writer_model
+    m_t, m_s, m_b = parse_draft(text)
+    if not (m_t and m_b):
+        log(f"repair pass did not follow the format ({model}); keeping the draft")
+        return title, summary, body, writer_model
+    new_body = re.sub(r"https?://\S+", "", m_b.group(1).strip())
+    log(f"repair pass: {word_count(body)} -> {word_count(new_body)} words ({model})")
+    return (m_t.group(1).strip().strip('"*# ') or title,
+            (m_s.group(1).strip().strip('"* ') if m_s else summary) or summary, new_body, model)
+
+
 def slugify(s):
     s = re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
     return s[:70].rstrip("-") or "post"
@@ -829,6 +870,11 @@ def main():
                 title, summ, body, writer_model = expand_post(topic, title, summ, body, writer_model)
             src_all = topic["source_text"]
             title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))
+            problems = quick_problems(title, summ, body, topic)
+            if problems:
+                log("deterministic problems, one repair pass: " + " | ".join(p[:140] for p in problems))
+                title, summ, body, writer_model = repair_post(topic, title, summ, body, problems, writer_model)
+                title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))
             slug = f"{date_ct}-{slugify(title)}"
             if (POSTS / f"{slug}.html").exists():
                 slug += f"-{now_utc.strftime('%H%M')}"
