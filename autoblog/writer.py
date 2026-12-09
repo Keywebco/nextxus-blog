@@ -416,7 +416,9 @@ def write_post(topic):
     kind_note += (" Write the post itself: do NOT describe or introduce the source (never write phrases like "
                   "'this text is an entry titled', 'the source says', 'this page is'), do not say what series, "
                   "library or site it belongs to, and do not give prices, counts or numbers unless they are written "
-                  "in the source. Do not state a count of items unless the source states that count.")
+                  "in the source. Do not state a count of items unless the source states that count. "
+                  "Stay with what the source says: no concluding morals, lessons or reflections, no claims about what "
+                  "the reader will feel or find, and no statement about what is NOT on the page.")
     user = (f"TOPIC: {topic['label']}\n{kind_note}\n"
             "Write about 550 words. Aim for 500 to 650 words. Do not write fewer than 420 words, "
             "and do not write more than 700 words. Develop each point from the source in plain sentences "
@@ -602,7 +604,7 @@ def numbers_unsupported(text, source, date_ct):
         w = next((k for k, v in NUM_WORDS.items() if v == n), None)
         if w and w in src_words:
             continue
-        missing.append(m)
+        missing.append(n)
     for w in re.findall(r"[A-Za-z]+", text):
         lw = w.lower()
         if lw in NUM_WORDS and lw not in src_words and NUM_WORDS[lw] not in src_digits:
