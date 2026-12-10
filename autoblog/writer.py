@@ -129,6 +129,18 @@ class TextExtractor(HTMLParser):
             self.parts.append(data)
 
 
+BOILERPLATE_LINE = re.compile(
+    r"^(skip to (main )?content|menu|close|home|back to .{0,40}|buy on \w+|open product page|read more|learn more|"
+    r"click here|voice (on|off)|log ?in|sign ?(in|up)|search|loading\W*|copyright.*|all rights reserved.*|[\W_]+)$", re.I)
+
+
+def _keep_line(l):
+    """Keep titles, prices and other short lines; drop empty or boilerplate ones."""
+    if len(l) < 3 or BOILERPLATE_LINE.match(l):
+        return False
+    return bool(re.search(r"[A-Za-z0-9]", l))
+
+
 def page_text(url):
     st, raw = fetch(url)
     if st != 200:
@@ -137,12 +149,25 @@ def page_text(url):
     p.feed(raw.decode("utf-8", "replace"))
     text = re.sub(r"[ \t\r\f\v]+", " ", "".join(p.parts))
     lines = [l.strip() for l in text.split("\n")]
-    lines = [l for l in lines if len(l) > 30]
+    lines = [l for l in lines if _keep_line(l)]
+    # Short lines (titles, prices, labels) that repeat 3+ times are page
+    # boilerplate (button labels, tab names); drop them. Everything else keeps
+    # its place so a description stays right under its title.
+    counts = {}
+    for l in lines:
+        counts[l] = counts.get(l, 0) + 1
     seen, out = set(), []
     for l in lines:
-        if l not in seen:
+        short = len(l) <= 40
+        if short and counts[l] >= 3:
+            continue
+        if out and out[-1] == l:
+            continue  # consecutive duplicate
+        if not short:
+            if l in seen:
+                continue
             seen.add(l)
-            out.append(l)
+        out.append(l)
     return p.title.strip(), "\n".join(out)
 
 
@@ -317,6 +342,7 @@ def gatekeeper_call(prompt):
 
 
 CHECKER_MAX_TOKENS = int(os.environ.get("AUTOBLOG_CHECKER_MAX_TOKENS", "2500"))
+SRC_WRITER_CAP, SRC_CHECK_CAP = 5000, 8000
 WRITER_MAX_TOKENS = int(os.environ.get("AUTOBLOG_WRITER_MAX_TOKENS", "4000"))
 
 
@@ -347,12 +373,11 @@ def writer_provider(writer_model):
 
 
 def required_checkers(writer_model):
-    """The two checker providers a post must satisfy: DeepSeek and Gemini,
-    with DeepAI standing in for whichever one is the writer's own provider.
-    There is no further fallback: an unavailable checker fails the gate."""
+    """Eligible checker providers, best first: DeepSeek, Gemini, DeepAI, never
+    the writer's own provider and never Grok. claim_check needs TWO of them to
+    answer PASS; a provider that is unavailable is skipped for the next one."""
     wprov = writer_provider(writer_model)
-    pool = [p for p in ("deepseek", "gemini", "deepai") if p != wprov and p not in BANNED_PROVIDERS]
-    return pool[:2]
+    return [p for p in ("deepseek", "gemini", "deepai") if p != wprov and p not in BANNED_PROVIDERS]
 
 
 def checker_call_one(provider, system, user):
@@ -414,7 +439,7 @@ def format_hint(text):
 
 
 def write_post(topic):
-    src = topic["source_text"][:2600]
+    src = topic["source_text"][:SRC_WRITER_CAP]
     kind_note = ("The source is a poem with a researched description. Retell the history plainly for a general reader. "
                  "Where the source says historians disagree, say so.") if topic["kind"] == "library" else \
                 ("Explain plainly what the source page offers. Say who it helps or how to try it only if the source says so.")
@@ -451,7 +476,7 @@ def expand_post(topic, title, summary, body, writer_model):
     Uses the same writer provider. Does not invent facts: the prompt says
     to add only material that is in the source.
     """
-    src = topic["source_text"][:2600]
+    src = topic["source_text"][:SRC_WRITER_CAP]
     user = (
         f"TOPIC: {topic['label']}\n"
         f"The draft below is {word_count(body)} words. Expand it to about 550 words "
@@ -482,7 +507,7 @@ def quick_problems(title, summary, body, topic):
     """The deterministic checks, so one repair pass can be tried before the gate."""
     out = []
     date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")
-    nums = numbers_unsupported(f"{title}\n{summary}\n{body}", topic["source_text"][:6000], date_ct)
+    nums = numbers_unsupported(f"{title}\n{summary}\n{body}", topic["source_text"][:SRC_CHECK_CAP], date_ct)
     if nums:
         out.append("These numbers are NOT in the source text, so every sentence using them must be removed or "
                    "reworded without them: " + ", ".join(nums[:15]))
@@ -496,7 +521,7 @@ def quick_problems(title, summary, body, topic):
 def repair_post(topic, title, summary, body, problems, writer_model):
     """One rewrite pass that fixes the listed problems. Adds nothing new:
     only source material may stay. Returns the original draft if the reply is unusable."""
-    src = topic["source_text"][:4000]
+    src = topic["source_text"][:SRC_WRITER_CAP]
     user = (
         f"TOPIC: {topic['label']}\nFix the DRAFT below. Problems found by the checker:\n- " + "\n- ".join(problems) + "\n"
         "Keep only what the SOURCE TEXT supports. Do not add numbers, dates, names or claims from outside the source. "
@@ -599,24 +624,31 @@ def parse_verdict(text):
 def claim_check(topic, title, summary, body, writer_model):
     """Two different non-writer providers must both return a clean PASS.
 
-    Sequential and fail closed: a FAIL stops the check; a checker that raises
-    (unavailable after its own retries) raises here, so the gate fails.
+    Providers are tried in order (DeepSeek, Gemini, DeepAI). A checker that is
+    unavailable after its own retries (429, 503, empty reply) is skipped and the
+    next provider is tried. Any FAIL ends the check at once. The gate fails
+    closed unless two providers have answered PASS.
     """
-    src = topic["source_text"][:6000]
+    src = topic["source_text"][:SRC_CHECK_CAP]
     post = f"TITLE: {title}\nSUMMARY: {summary}\n{body}"
     user = f"SOURCE TEXT:\n{src}\n\nPOST:\n{post}"
-    providers = required_checkers(writer_model)
-    if len(providers) < 2:
-        raise RuntimeError("fewer than two eligible checker providers")
-    models, reports = [], []
-    for prov in providers:
-        text, model = checker_call_one(prov, CHECK_SYSTEM, user)
+    models, reports, skipped = [], [], []
+    for prov in required_checkers(writer_model):
+        try:
+            text, model = checker_call_one(prov, CHECK_SYSTEM, user)
+        except Exception as e:
+            skipped.append(f"{prov}: {str(e)[:100]}")
+            log(f"claim checker {prov} unavailable; trying the next provider")
+            continue
         ok = parse_verdict(text)
         models.append(model)
         reports.append(f"[{model}] " + text.strip()[:700])
         if not ok:
             return False, "+".join(models), "\n\n".join(reports)[:1500]
-    return True, "+".join(models), "\n\n".join(reports)[:1500]
+        if len(models) == 2:
+            return True, "+".join(models), "\n\n".join(reports)[:1500]
+    raise RuntimeError("claim check failed closed; fewer than two checkers answered PASS"
+                       + (" (unavailable: " + "; ".join(skipped) + ")" if skipped else ""))
 
 
 # ---------------------------------------------------------------- deterministic checks
@@ -725,7 +757,7 @@ def gate(page_html, title, summary, body, topic, writer_model):
     if not ends_cleanly(body):
         reasons.append("draft ends mid-sentence or on a heading (cut off)")
     date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")
-    bad_nums = numbers_unsupported(f"{title}\n{summary}\n{body}", topic["source_text"][:6000], date_ct)
+    bad_nums = numbers_unsupported(f"{title}\n{summary}\n{body}", topic["source_text"][:SRC_CHECK_CAP], date_ct)
     if bad_nums:
         reasons.append("numbers not found in the source: " + ", ".join(bad_nums[:12]))
     if SECRETISH.search(page_html):
@@ -834,6 +866,60 @@ def summary_line(s):
     log(s)
 
 
+# ---------------------------------------------------------------- missed-run note
+# Cron slots in UTC (workflow file): 7:47 AM, 12:47 PM and 5:47 PM CST. Off :00 on purpose,
+# because GitHub delays or drops scheduled runs at the start of the hour.
+SLOTS_UTC = [(13, 47), (18, 47), (23, 47)]
+
+
+def missed_slots(prev_started, now_utc, grace_min=60):
+    """Expected cron slots after the previous scheduled run and more than
+    `grace_min` minutes before now (so a slightly late run is not 'missed')."""
+    out = []
+    day = (prev_started - dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    while day <= now_utc:
+        for h, m in SLOTS_UTC:
+            slot = day.replace(hour=h, minute=m)
+            if prev_started < slot < now_utc - dt.timedelta(minutes=grace_min):
+                out.append(slot)
+        day += dt.timedelta(days=1)
+    return out
+
+
+def note_missed_slots(now_utc):
+    """Scheduled runs only. If the previous scheduled run left earlier slots
+    unserved, say so in the run summary, as a ::warning:: and as a comment on
+    the autoblog-gate issue. Read-only except for that comment. Never touches the blog."""
+    if os.environ.get("GITHUB_EVENT_NAME") != "schedule":
+        return
+    try:
+        st, data = gh("GET", "/actions/workflows/daily-blog-writer.yml/runs?event=schedule&per_page=10")
+        runs = data.get("workflow_runs", []) if isinstance(data, dict) else []
+        cur = str(os.environ.get("GITHUB_RUN_ID", ""))
+        prev = [r for r in runs if str(r.get("id")) != cur and r.get("created_at")]
+        if st != 200 or not prev:
+            return
+        prev_started = max(dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) for r in prev)
+        lost = missed_slots(prev_started, now_utc)
+        if not lost:
+            return
+        when = ", ".join(x.strftime("%b %d %H:%M UTC") for x in lost)
+        msg = (f"Missed scheduled slot(s): {when}. The previous scheduled run started "
+               f"{prev_started.strftime('%b %d %H:%M UTC')}. GitHub can delay or drop scheduled runs; "
+               "nothing was published for the missed slot(s).")
+        print(f"::warning title=Missed scheduled run::{msg}", flush=True)
+        summary_line("MISSED SLOT: " + msg)
+        stf, found = gh("GET", "/issues?state=open&labels=autoblog-gate&per_page=5")
+        num = found[0]["number"] if stf == 200 and found else None
+        body = f"**Missed-run note ({dt.datetime.now(CT).strftime('%Y-%m-%d %I:%M %p CT')})**: {msg}"
+        if num:
+            gh("POST", f"/issues/{num}/comments", {"body": body})
+        else:
+            gh("POST", "/issues", {"title": "Daily blog writer: gate failures", "body": body, "labels": ["autoblog-gate"]})
+    except Exception as e:
+        log(f"missed-run check skipped: {str(e)[:100]}")
+
+
 # ---------------------------------------------------------------- main
 def main():
     cfg = load_json(AB / "topics.json", {})
@@ -845,6 +931,7 @@ def main():
     attempts = int(os.environ.get("AUTOBLOG_ATTEMPTS", "3"))
     now_utc = dt.datetime.now(dt.timezone.utc)
     date_ct = now_utc.astimezone(CT).strftime("%Y-%m-%d")
+    note_missed_slots(now_utc)
 
     for n in range(1, attempts + 1):
         topic, writer_model, checker_model, report = None, "none", "none", ""

@@ -12,9 +12,11 @@ name: Daily blog writer
 
 on:
   schedule:
-    - cron: "0 14 * * *"   # 8:00 AM CT (CST, UTC-6). 9:00 AM during CDT.
-    - cron: "0 19 * * *"   # 1:00 PM CT (CST).       2:00 PM during CDT.
-    - cron: "0 0 * * *"    # 6:00 PM CT (CST).       7:00 PM during CDT.
+    # Off the top of the hour on purpose: GitHub delays or drops scheduled runs
+    # at :00. Keep SLOTS_UTC in autoblog/writer.py in step with these lines.
+    - cron: "47 13 * * *"  # 7:47 AM CT (CST, UTC-6); posts about 8 AM. 8:47 AM during CDT.
+    - cron: "47 18 * * *"  # 12:47 PM CT (CST), posts about 1 PM.       1:47 PM during CDT.
+    - cron: "47 23 * * *"  # 5:47 PM CT (CST), posts about 6 PM.        6:47 PM during CDT.
   workflow_dispatch:
     inputs:
       kind:
