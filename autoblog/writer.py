@@ -263,7 +263,7 @@ def gatekeeper_headers():
     return h
 
 
-def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)):
+def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12), attempts=3, timeout=200):
     """POST /ask with a pinned provider and no fallback.
 
     raw=true means the gatekeeper adds no vault text. The named provider
@@ -280,11 +280,11 @@ def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)
     }).encode()
     url = GATEKEEPER.rstrip("/") + "/ask"
     last = None
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
             headers = {"Content-Type": "application/json"}
             headers.update(gatekeeper_headers())
-            st, raw = fetch(url, timeout=200, data=body, method="POST", headers=headers)
+            st, raw = fetch(url, timeout=timeout, data=body, method="POST", headers=headers)
             d = json.loads(raw)
             if not d.get("ok"):
                 raise RuntimeError(d.get("answer") or d.get("error") or "ok=false")
@@ -302,7 +302,7 @@ def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)
         except Exception as e:
             last = e
             log(f"gatekeeper POST {provider} attempt {attempt + 1} failed: {str(e)[:120]}")
-            if attempt < 2:
+            if attempt < attempts - 1:
                 time.sleep(backoff[min(attempt, len(backoff) - 1)])
     raise RuntimeError(f"gatekeeper POST {provider} failed: {last}")
 
@@ -387,6 +387,12 @@ def checker_call_one(provider, system, user):
             return direct_call(provider, system, user, max_tokens=900, temperature=0.0)
         except Exception as e:
             log(f"direct checker {provider} failed ({str(e)[:80]}); trying gatekeeper {provider}")
+    if provider == "deepai":
+        # DeepAI's text API (api.deepai.org/api/text-generator, the endpoint the
+        # gatekeeper calls) was removed by DeepAI around 2023, so this provider
+        # usually answers with an empty error or a timeout. One short attempt,
+        # so a dead DeepAI costs about a minute, not ten.
+        return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, attempts=1, timeout=75)
     return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, backoff=(20, 40))
 
 
@@ -443,18 +449,22 @@ def write_post(topic):
     kind_note = ("The source is a poem with a researched description. Retell the history plainly for a general reader. "
                  "Where the source says historians disagree, say so.") if topic["kind"] == "library" else \
                 ("Explain plainly what the source page offers. Say who it helps or how to try it only if the source says so.")
-    kind_note += (" Write the post itself: do NOT describe or introduce the source (never write phrases like "
-                  "'this text is an entry titled', 'the source says', 'this page is'), do not say what series, "
-                  "library or site it belongs to, and do not give prices, counts or numbers unless they are written "
-                  "in the source. Do not state a count of items unless the source states that count. "
-                  "Do not add framing, background or scene-setting sentences that are not in the source, for example 'The roots of the clash lay in...' or 'Leslie had a strong position.'. "
-                  "Stay with what the source says: no concluding morals, lessons or reflections, no claims about what "
-                  "the reader will feel or find, and no statement about what is NOT on the page.")
+    kind_note += (" Paraphrase and summarize ONLY what the source states. No reflection, lessons, morals, "
+                  "generalizations, or commentary on what it means (never write things like 'it is easy to read the "
+                  "night as...', 'a plain lesson', 'reminds us', 'teaches us'). No framing, background or scene-setting "
+                  "that is not in the source (for example 'The roots of the clash lay in...'). Do not describe or "
+                  "introduce the source itself (never 'this text is an entry titled', 'the source says', 'this page is'), "
+                  "do not say what series, library or site it belongs to, and give no prices, counts or numbers that are "
+                  "not written in the source. Do not make statements about what is NOT on the page or what the reader will "
+                  "feel or find. A short closing that restates one point from the source is fine.")
     user = (f"TOPIC: {topic['label']}\n{kind_note}\n"
+            "Work in two steps. STEP 1: under the label FACTS:, list 6 to 10 key facts copied or closely paraphrased "
+            "from the SOURCE TEXT, one per line starting with '- '. STEP 2: write the post using ONLY those facts and "
+            "wording from the source; every sentence must trace back to a listed fact. "
             "Write about 550 words. Aim for 500 to 650 words. Do not write fewer than 420 words, "
-            "and do not write more than 700 words. Develop each point from the source in plain sentences "
+            "and do not write more than 700 words. Develop each fact in plain sentences "
             "instead of stopping early. Output EXACTLY this format:\n"
-            "TITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
+            "FACTS:\n- <fact>\n- <fact>\nTITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
             f"SOURCE TEXT:\n{src}")
     text, model = writer_call(WRITER_SYSTEM, user)
     m_t, m_s, m_b = parse_draft(text)
@@ -464,7 +474,31 @@ def write_post(topic):
     summary = m_s.group(1).strip().strip('"* ')
     body = m_b.group(1).strip()
     body = re.sub(r"https?://\S+", "", body)  # links are added by the writer script only
+    facts = extract_facts(text)
+    if facts:
+        log(f"writer listed {len(facts)} facts; {facts_grounded(facts, topic['source_text'])}% found in the source (list not published)")
+    else:
+        log("writer returned no FACTS list")
     return title, summary, body, model
+
+
+def extract_facts(text):
+    """The unpublished FACTS list: lines starting '- ' between FACTS: and TITLE:."""
+    m = re.search(r"(?im)^[#*_ ]*FACTS[*_ ]*:[*_]*[ \t]*\n(.*?)(?=^[#*_ ]*TITLE[*_ ]*:)", text or "", re.S | re.M)
+    if not m:
+        return []
+    return [re.sub(r"^[-*\u2022\s]+", "", l).strip() for l in m.group(1).splitlines() if l.strip().startswith(("-", "*", "\u2022"))]
+
+
+def facts_grounded(facts, source):
+    """Percent of listed facts whose content words (5+ letters) are 80%+ present in the source. Logged only."""
+    src = set(re.findall(r"[a-z0-9']+", (source or "").lower()))
+    ok = 0
+    for f in facts:
+        words = [w for w in re.findall(r"[a-z0-9']+", f.lower()) if len(w) >= 5]
+        if not words or sum(w in src for w in words) / len(words) >= 0.8:
+            ok += 1
+    return round(100 * ok / max(1, len(facts)))
 
 
 def word_count(body):
@@ -484,6 +518,7 @@ def expand_post(topic, title, summary, body, writer_model):
         "(at least 420, no more than 700). Keep the same title and summary. "
         "Add detail only from the SOURCE TEXT. Do not invent numbers, dates, names, quotes or features. "
         "Do not describe or introduce the source itself, and do not add counts or prices that are not written in it. "
+        "No reflection, lessons, morals or commentary on meaning. "
         "No links or URLs. No markdown except '## ' headings. End on a complete sentence.\n"
         "Output EXACTLY this format:\n"
         "TITLE: <title>\nSUMMARY: <summary>\nBODY:\n<paragraphs>\n\n"
@@ -514,6 +549,10 @@ def quick_problems(title, summary, body, topic):
                    "reworded without them: " + ", ".join(nums[:15]))
     if re.search(r"\b(the|this) source\b", f"{title} {summary} {body}", re.I):
         out.append("Do not write 'the source' or 'this source'; just state the facts.")
+    mor = moralizing_phrases(f"{title}\n{summary}\n{body}", topic["source_text"])
+    if mor:
+        out.append("Remove every reflective, moralising or generalizing sentence (no lessons, morals, 'it is easy to...', "
+                   "'reminds us'); keep only sentences that restate the source. Found: " + "; ".join(mor[:8]))
     if not ends_cleanly(body):
         out.append("The draft is cut off. It must end on a complete sentence.")
     return out
@@ -724,6 +763,39 @@ def numbers_unsupported(text, source, date_ct):
     return sorted(set(missing), key=str.lower)
 
 
+MORALIZING = [
+    r"\ba (plain|simple|clear|quiet|real|hard|useful|good) (lesson|reminder|truth)\b",
+    r"\b(reminds?|teaches|taught|tells|shows|reminding) us\b",
+    r"\bit is (easy|tempting|natural|fair|worth noting|worth remembering) (to|that)\b",
+    r"\beasy to (read|see|say|forget|assume|imagine|mistake)\b",
+    r"\bserves? as (a|an) (reminder|lesson|testament|warning)\b",
+    r"\bstands? as (a|an) (plain |quiet |lasting )?(lesson|reminder|testament|warning|symbol)\b",
+    r"\bworth remembering\b",
+    r"\bthe (real|true|deeper|larger|bigger|wider) (lesson|point|meaning|story|question)\b",
+    r"\bwe (can|should|must|might) (learn|remember|ask|take)\b",
+    r"\blesson (of|from|in) (this|the|that|it)\b",
+    r"\b(a|the) moral\b",
+    r"\bin the end,? what\b",
+    r"\bwhat (it|this|that) (really )?(means|shows|teaches)\b",
+    r"\bleaves? (the event|the story|it|us) in an odd place\b",
+    r"\bthis (gap|contrast|tension) (is|shows|says)\b",
+]
+MORALIZING_RX = [re.compile(p, re.I) for p in MORALIZING]
+
+
+def moralizing_phrases(text, source):
+    """Reflective or moralising phrases in `text` that the source does not
+    itself contain (a phrase the source uses may be repeated)."""
+    low_src = re.sub(r"\s+", " ", (source or "").lower())
+    out = []
+    for rx in MORALIZING_RX:
+        for m in rx.finditer(text or ""):
+            phrase = re.sub(r"\s+", " ", m.group(0).lower())
+            if phrase not in low_src and phrase not in out:
+                out.append(phrase)
+    return out
+
+
 def ends_cleanly(body):
     """False only when the draft looks cut off: its last text line is a bare
     heading, or the last text line does not end with sentence-ending
@@ -788,6 +860,9 @@ def gate(page_html, title, summary, body, topic, writer_model):
         reasons.append("mentions Grok/xAI")
     if re.search(r"\b(the|this) source\b", f"{title} {summary} {body}", re.I):
         reasons.append("draft talks about 'the source' instead of the subject")
+    mor = moralizing_phrases(f"{title}\n{summary}\n{body}", topic["source_text"])
+    if mor:
+        reasons.append("reflective or moralising wording not in the source: " + "; ".join(mor[:6]))
     if not ends_cleanly(body):
         reasons.append("draft ends mid-sentence or on a heading (cut off)")
     date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")

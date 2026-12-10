@@ -111,5 +111,98 @@ class Disagreement(unittest.TestCase):
                          ["The roots of the clash lay in the aftermath of the English civil war."])
 
 
+class Moralizing(unittest.TestCase):
+    SRC = "Cromwell won at Dunbar. The prisoners suffered terribly."
+
+    def test_flags_phrases_not_in_source(self):
+        txt = "Cromwell won. It is easy to read the night as luck. This is a plain lesson. It reminds us of risk."
+        got = writer.moralizing_phrases(txt, self.SRC)
+        self.assertTrue(any("easy to read" in g for g in got))
+        self.assertTrue(any("plain lesson" in g for g in got))
+        self.assertTrue(any("reminds us" in g for g in got))
+
+    def test_allows_phrase_the_source_uses(self):
+        src = "Historians call it proof that preparation works. A plain lesson, they said."
+        self.assertEqual(writer.moralizing_phrases("Some call it a plain lesson.", src), [])
+
+    def test_clean_text_passes(self):
+        self.assertEqual(writer.moralizing_phrases("Cromwell won at Dunbar. Prisoners suffered.", self.SRC), [])
+
+    def test_teaches_us_and_stands_as(self):
+        self.assertTrue(writer.moralizing_phrases("The battle teaches us patience.", self.SRC))
+        self.assertTrue(writer.moralizing_phrases("It stands as a testament to courage.", self.SRC))
+
+    def test_quick_problems_sends_to_repair(self):
+        topic = {"source_text": self.SRC * 5}
+        body = "Cromwell won at Dunbar. It is easy to read the day as destiny."
+        probs = writer.quick_problems("Dunbar", "A battle.", body, topic)
+        self.assertTrue(any("moralising" in p for p in probs))
+
+    def test_gate_reason_present(self):
+        topic = {"source_text": self.SRC, "kind": "library", "id": "t", "label": "L"}
+        body = ("Cromwell won at Dunbar. " * 40) + "This is a plain lesson."
+        # gate() needs a rendered page; only the moralising reason is under test here
+        page = '<meta content="index,follow"/>'
+        reasons, *_ = writer.gate(page, "A title long enough", "s", body, topic, "gatekeeper:mimo")
+        self.assertTrue(any("moralising" in r for r in reasons))
+
+
+class Facts(unittest.TestCase):
+    REPLY = ("FACTS:\n- Cromwell defeated a larger Scottish army at Dunbar.\n- Prisoners were marched to Durham.\n"
+             "TITLE: Dunbar\nSUMMARY: A battle in 1650.\nBODY:\nCromwell won.\n\nThe end.")
+
+    def test_parse_draft_ignores_facts_block(self):
+        t, s_, b = writer.parse_draft(self.REPLY)
+        self.assertEqual(t.group(1), "Dunbar")
+        self.assertTrue(b.group(1).startswith("Cromwell won."))
+        self.assertNotIn("FACTS", b.group(1))
+
+    def test_extract_facts(self):
+        f = writer.extract_facts(self.REPLY)
+        self.assertEqual(len(f), 2)
+        self.assertTrue(f[0].startswith("Cromwell defeated"))
+
+    def test_extract_facts_none(self):
+        self.assertEqual(writer.extract_facts("TITLE: x\nSUMMARY: y\nBODY:\nz"), [])
+
+    def test_facts_grounded(self):
+        src = "Cromwell defeated a larger Scottish army at Dunbar. Prisoners were marched to Durham."
+        self.assertEqual(writer.facts_grounded(writer.extract_facts(self.REPLY), src), 100)
+        self.assertEqual(writer.facts_grounded(["Napoleon conquered Russia quickly"], src), 0)
+
+
+class DeepAI(unittest.TestCase):
+    def test_deepai_is_one_short_attempt(self):
+        calls = []
+        orig = writer.fetch
+
+        def fake(url, timeout=40, data=None, headers=None, method=None):
+            calls.append(timeout)
+            return 200, b'{"ok": false, "answer": "(LLM query failed: )"}'
+        writer.fetch = fake
+        try:
+            with self.assertRaises(RuntimeError):
+                writer.checker_call_one("deepai", "sys", "user")
+        finally:
+            writer.fetch = orig
+        self.assertEqual(calls, [75])
+
+    def test_other_providers_still_retry(self):
+        calls = []
+        orig, orig_sleep = writer.fetch, writer.time.sleep
+
+        def fake(url, timeout=40, data=None, headers=None, method=None):
+            calls.append(timeout)
+            return 200, b'{"ok": false, "answer": "x"}'
+        writer.fetch = fake
+        writer.time.sleep = lambda s: None
+        try:
+            with self.assertRaises(RuntimeError):
+                writer.checker_call_one("gemini", "sys", "user")
+        finally:
+            writer.fetch, writer.time.sleep = orig, orig_sleep
+        self.assertEqual(calls, [200, 200, 200])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
