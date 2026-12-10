@@ -1,1 +1,11 @@
-{"used": []}
+{
+ "used": [
+  {
+   "id": "lib-1237",
+   "slug": "2026-12-10-modu-and-the-rise-of-the-chanyu",
+   "date": "2026-12-10",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  }
+ ]
+}
