@@ -979,17 +979,75 @@ def gh(method, path, payload=None):
 
 
 def report_failure(topic_id, reasons, writer_model, checker_model, checker_report):
-    title = "Daily blog writer: gate failures"
-    st, found = gh("GET", "/issues?state=open&labels=autoblog-gate&per_page=5")
-    num = found[0]["number"] if st == 200 and found else None
+    """Record one failed topic in the job log and the run's step summary only.
+
+    Roger, Dec 10 2026, 3:29 AM CT: "I get an email every time something fails.
+    There's a whole slew of them in my inbox." Each comment on the autoblog-gate
+    issue (#10) sends him an email, so per-topic comments stopped. The issue gets
+    at most one comment per day, from daily_zero_post_note()."""
     when = dt.datetime.now(CT).strftime("%Y-%m-%d %I:%M %p CT")
-    body = (f"**{when}**: topic `{topic_id}` was NOT published.\n\nWriter: `{writer_model}` · Checker: `{checker_model}`\n\n"
-            "Reasons:\n" + "\n".join(f"- {r}" for r in reasons) +
-            (f"\n\n<details><summary>Checker report</summary>\n\n```\n{checker_report}\n```\n</details>" if checker_report else ""))
-    if num:
-        gh("POST", f"/issues/{num}/comments", {"body": body})
-    else:
-        gh("POST", "/issues", {"title": title, "body": body, "labels": ["autoblog-gate"]})
+    summary_line(f"**{when}**: topic `{topic_id}` was NOT published. "
+                 f"Writer: `{writer_model}` · Checker: `{checker_model}`")
+    for r in reasons:
+        summary_line(f"- {r}")
+    if checker_report:
+        summary_line("\n<details><summary>Checker report</summary>\n\n```\n"
+                     + str(checker_report)[:4000] + "\n```\n</details>\n")
+
+
+# ------------------------------------------------- daily zero-post note
+DAILY_MARKER = "daily-zero-post-note"
+
+
+def posts_published_on(day_ct):
+    """Count posts the writer published on a CT date (YYYY-MM-DD).
+    topics-log.json is updated on the proposal branch and reaches main when the
+    post PR is merged; writer post files are named posts/<date>-<slug>.html."""
+    tlog = load_json(AB / "topics-log.json", {"used": []})
+    slugs = {u.get("slug") for u in tlog.get("used", []) if u.get("date") == day_ct}
+    files = {p.stem for p in POSTS.glob(f"{day_ct}-*.html")}
+    return len({x for x in slugs | files if x})
+
+
+def daily_zero_post_note(now_utc):
+    """At most one comment per day on the autoblog-gate issue, and only when a
+    whole CT day has passed with zero posts published. Never opens a new issue."""
+    try:
+        yesterday = (now_utc.astimezone(CT).date() - dt.timedelta(days=1)).isoformat()
+        n = posts_published_on(yesterday)
+        if n:
+            summary_line(f"Daily check: {n} post(s) published on {yesterday} (CT). No daily note needed.")
+            return
+        marker = f"<!-- {DAILY_MARKER}:{yesterday} -->"
+        st, found = gh("GET", "/issues?state=open&labels=autoblog-gate&per_page=5")
+        if st != 200 or not found:
+            summary_line(f"Daily check: no posts published on {yesterday} (CT); no open autoblog-gate issue, so no comment.")
+            return
+        num = found[0]["number"]
+        stc, comments = gh("GET", f"/issues/{num}/comments?per_page=100&page=1")
+        # Walk to the last page (comments are oldest first).
+        if stc == 200:
+            page = 1
+            while isinstance(comments, list) and len(comments) == 100:
+                page += 1
+                stc, more = gh("GET", f"/issues/{num}/comments?per_page=100&page={page}")
+                if stc != 200 or not more:
+                    break
+                comments = comments + more
+        if stc != 200 or not isinstance(comments, list):
+            summary_line(f"Daily check: could not read comments on issue #{num} (HTTP {stc}); no comment posted, to avoid duplicates.")
+            return
+        if any(marker in (c.get("body") or "") for c in comments if isinstance(c, dict)):
+            summary_line(f"Daily check: no posts published on {yesterday} (CT); daily note already posted.")
+            return
+        body = (f"{marker}\n**Daily note for {yesterday} (CT):** the daily blog writer published no posts that day. "
+                "Per-topic gate failures are no longer posted here, so this issue sends at most one email a day. "
+                "The reasons for each failed topic are in the job log and step summary of each "
+                "[Daily blog writer run](https://github.com/Keywebco/nextxus-blog/actions/workflows/daily-blog-writer.yml).")
+        stp, _ = gh("POST", f"/issues/{num}/comments", {"body": body})
+        summary_line(f"Daily check: no posts published on {yesterday} (CT); posted one daily note on issue #{num} (HTTP {stp}).")
+    except Exception as e:
+        log(f"daily check skipped: {str(e)[:150]}")
 
 
 def summary_line(s):
@@ -1022,8 +1080,7 @@ def missed_slots(prev_started, now_utc, grace_min=60):
 
 def note_missed_slots(now_utc):
     """Scheduled runs only. If the previous scheduled run left earlier slots
-    unserved, say so in the run summary, as a ::warning:: and as a comment on
-    the autoblog-gate issue. Read-only except for that comment. Never touches the blog."""
+    unserved, say so in the run summary and as a ::warning:: (no issue comment). Read-only. Never touches the blog."""
     if os.environ.get("GITHUB_EVENT_NAME") != "schedule":
         return
     try:
@@ -1043,13 +1100,8 @@ def note_missed_slots(now_utc):
                "nothing was published for the missed slot(s).")
         print(f"::warning title=Missed scheduled run::{msg}", flush=True)
         summary_line("MISSED SLOT: " + msg)
-        stf, found = gh("GET", "/issues?state=open&labels=autoblog-gate&per_page=5")
-        num = found[0]["number"] if stf == 200 and found else None
-        body = f"**Missed-run note ({dt.datetime.now(CT).strftime('%Y-%m-%d %I:%M %p CT')})**: {msg}"
-        if num:
-            gh("POST", f"/issues/{num}/comments", {"body": body})
-        else:
-            gh("POST", "/issues", {"title": "Daily blog writer: gate failures", "body": body, "labels": ["autoblog-gate"]})
+        # No issue comment: the missed-slot note stays in the run log, the
+        # ::warning:: annotation and the step summary (Roger, Dec 10 2026).
     except Exception as e:
         log(f"missed-run check skipped: {str(e)[:100]}")
 
@@ -1066,6 +1118,7 @@ def main():
     now_utc = dt.datetime.now(dt.timezone.utc)
     date_ct = now_utc.astimezone(CT).strftime("%Y-%m-%d")
     note_missed_slots(now_utc)
+    daily_zero_post_note(now_utc)
 
     for n in range(1, attempts + 1):
         topic, writer_model, checker_model, report = None, "none", "none", ""

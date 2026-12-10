@@ -67,7 +67,7 @@ jobs:
         # visible to anyone reading the run, the checks API, or a health bot.
         if: steps.gate.outputs.passed != 'true'
         run: |
-          echo "::warning title=No post proposed::The quality gate passed no post this run. Nothing was published. See the autoblog-gate issue for reasons."
+          echo "::warning title=No post proposed::The quality gate passed no post this run. Nothing was published. See the step summary above for the reasons for each failed topic."
           echo "POSTS_PROPOSED=0 (gate passed no post; nothing published)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open the pull request
