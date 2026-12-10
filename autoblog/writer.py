@@ -9,11 +9,14 @@ LLM rules (Roger, Dec 6 2026): Federation providers only, never Grok/xAI.
 The writer and the claim checker must be DIFFERENT providers.
   - Writer:  the Federation Gatekeeper /ask (MiMo, or a direct MIMO_API_KEY /
              DEEPSEEK_API_KEY secret if set).
-  - Checker: by default, POST /ask with provider "gemini" and no fallback
-             (raw=true, no vault text). No repo secret is required. A
-             GEMINI_API_KEY or DEEPSEEK_API_KEY repo secret is an optional
-             override, still a different family from the writer. If Gemini
-             fails, the gate fails closed and nothing is published.
+  - Checkers: TWO different providers, neither the writer's own, must both
+             return a clean PASS (no unsupported claim listed). Default:
+             gatekeeper POST /ask pinned to DeepSeek and to Gemini
+             (raw=true, no vault text). DeepAI is not used (its text API is
+             retired). Any FAIL, or a checker that does not answer,
+             fails the gate closed and nothing is published. Optional
+             GEMINI_API_KEY / DEEPSEEK_API_KEY repo secrets are used directly
+             for that provider. Never Grok.
 Secrets are read from the environment only and never printed.
 """
 import datetime as dt
@@ -62,6 +65,27 @@ LEGACY_SITE = re.compile(
     re.I,
 )
 MIN_WORDS, MAX_WORDS = 380, 720
+MIN_WORDS_FLOOR = 200
+
+
+def source_words(topic):
+    return len(re.findall(r"\b\w+\b", topic["source_text"][:SRC_WRITER_CAP]))
+
+
+def min_words_for(topic):
+    """Minimum post length. Normally 380; a short source gets a shorter minimum
+    (80% of the source's word count, never below 250) so the writer is not
+    pushed to pad a short entry with filler."""
+    return min(MIN_WORDS, max(MIN_WORDS_FLOOR, int(source_words(topic) * 0.8)))
+
+
+def length_plan(topic):
+    """(minimum for the gate, target, aim_low, aim_high, writer_floor, ceiling)."""
+    lo = min_words_for(topic)
+    if lo >= MIN_WORDS:
+        return lo, 550, 500, 650, 420, 700
+    target = max(lo + 30, min(550, (source_words(topic) // 10) * 10))
+    return lo, target, lo + 20, target + 60, lo + 20, 700
 
 
 def log(msg):
@@ -126,6 +150,18 @@ class TextExtractor(HTMLParser):
             self.parts.append(data)
 
 
+BOILERPLATE_LINE = re.compile(
+    r"^(skip to (main )?content|menu|close|home|back to .{0,40}|buy on \w+|open product page|read more|learn more|"
+    r"click here|voice (on|off)|log ?in|sign ?(in|up)|search|loading\W*|copyright.*|all rights reserved.*|[\W_]+)$", re.I)
+
+
+def _keep_line(l):
+    """Keep titles, prices and other short lines; drop empty or boilerplate ones."""
+    if len(l) < 3 or BOILERPLATE_LINE.match(l):
+        return False
+    return bool(re.search(r"[A-Za-z0-9]", l))
+
+
 def page_text(url):
     st, raw = fetch(url)
     if st != 200:
@@ -134,12 +170,25 @@ def page_text(url):
     p.feed(raw.decode("utf-8", "replace"))
     text = re.sub(r"[ \t\r\f\v]+", " ", "".join(p.parts))
     lines = [l.strip() for l in text.split("\n")]
-    lines = [l for l in lines if len(l) > 30]
+    lines = [l for l in lines if _keep_line(l)]
+    # Short lines (titles, prices, labels) that repeat 3+ times are page
+    # boilerplate (button labels, tab names); drop them. Everything else keeps
+    # its place so a description stays right under its title.
+    counts = {}
+    for l in lines:
+        counts[l] = counts.get(l, 0) + 1
     seen, out = set(), []
     for l in lines:
-        if l not in seen:
+        short = len(l) <= 40
+        if short and counts[l] >= 3:
+            continue
+        if out and out[-1] == l:
+            continue  # consecutive duplicate
+        if not short:
+            if l in seen:
+                continue
             seen.add(l)
-            out.append(l)
+        out.append(l)
     return p.title.strip(), "\n".join(out)
 
 
@@ -235,7 +284,7 @@ def gatekeeper_headers():
     return h
 
 
-def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)):
+def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12), attempts=3, timeout=200):
     """POST /ask with a pinned provider and no fallback.
 
     raw=true means the gatekeeper adds no vault text. The named provider
@@ -252,11 +301,11 @@ def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)
     }).encode()
     url = GATEKEEPER.rstrip("/") + "/ask"
     last = None
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
             headers = {"Content-Type": "application/json"}
             headers.update(gatekeeper_headers())
-            st, raw = fetch(url, timeout=200, data=body, method="POST", headers=headers)
+            st, raw = fetch(url, timeout=timeout, data=body, method="POST", headers=headers)
             d = json.loads(raw)
             if not d.get("ok"):
                 raise RuntimeError(d.get("answer") or d.get("error") or "ok=false")
@@ -274,13 +323,15 @@ def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)
         except Exception as e:
             last = e
             log(f"gatekeeper POST {provider} attempt {attempt + 1} failed: {str(e)[:120]}")
-            if attempt < 2:
+            if re.search(r"\bHTTP (401|402|403)\b|\b(401|402|403) (Unauthorized|Payment Required|Forbidden)|^HTTP Error 429", str(e)):
+                break  # a payment/key problem or the gatekeeper's own hourly limit does not clear in 20 seconds; save calls
+            if attempt < attempts - 1:
                 time.sleep(backoff[min(attempt, len(backoff) - 1)])
     raise RuntimeError(f"gatekeeper POST {provider} failed: {last}")
 
 
 def gatekeeper_call(prompt):
-    """Gatekeeper /ask (MiMo -> DeepSeek -> Gemini -> DeepAI, no Grok).
+    """Gatekeeper /ask (MiMo -> DeepSeek -> Gemini, no Grok).
     Words are joined with U+2060 so the gatekeeper's vault search matches
     nothing: no private-vault text is ever mixed into a public post."""
     # Every whitespace run becomes U+2060 (word joiner); line breaks become a
@@ -288,7 +339,9 @@ def gatekeeper_call(prompt):
     # is one search term that matches no vault file.
     lines = [("\u2060".join(l.split())) for l in prompt.split("\n")]
     q = "\u2060\u00b6\u2060".join(lines)
-    url = GATEKEEPER.rstrip("/") + "/ask?q=" + urllib.parse.quote(q)
+    # difficulty=hard: the gatekeeper's default chain is free-OpenRouter-first for easy
+    # tasks (Dec 10); a blog post must be written by MiMo, then DeepSeek, then Gemini.
+    url = GATEKEEPER.rstrip("/") + "/ask?difficulty=hard&q=" + urllib.parse.quote(q)
     last = None
     for attempt in range(3):
         try:
@@ -313,46 +366,58 @@ def gatekeeper_call(prompt):
     raise RuntimeError(f"gatekeeper failed: {last}")
 
 
+CHECKER_MAX_TOKENS = int(os.environ.get("AUTOBLOG_CHECKER_MAX_TOKENS", "2500"))
+SRC_WRITER_CAP, SRC_CHECK_CAP = 5000, 8000
+WRITER_MAX_TOKENS = int(os.environ.get("AUTOBLOG_WRITER_MAX_TOKENS", "4000"))
+
+
 def writer_call(system, user):
+    """Writer model call.
+
+    MiMo (mimo-v2.6-flash) is a reasoning model: its hidden reasoning counts
+    against max_tokens. The gatekeeper's GET /ask always sends max_tokens=1024,
+    so MiMo used most of that budget thinking and returned either a cut-off
+    draft (the 254-280 word failures) or no text at all (gatekeeper logs
+    "Provider failed: mimo empty reply" while MiMo itself answered HTTP 200).
+    POST /ask lets the caller set max_tokens (up to 4000) and pins MiMo with
+    raw=true, so no vault text is mixed in. Tested 2026-12-08: same prompt,
+    1024 tokens -> 18 words; 4000 tokens -> 538 words.
+    """
     for name in ("mimo", "deepseek"):
         if os.environ.get(OPENAI_COMPAT[name][2]):
-            return direct_call(name, system, user, temperature=0.6)
+            return direct_call(name, system, user, max_tokens=WRITER_MAX_TOKENS, temperature=0.6)
+    try:
+        return gatekeeper_post_ask(system, user, "mimo", max_tokens=WRITER_MAX_TOKENS, backoff=(15, 30))
+    except Exception as e:
+        log(f"writer POST mimo failed ({str(e)[:120]}); trying the GET /ask chain")
     return gatekeeper_call(system + "\n\n" + user + "\n\n(The prompt uses \u00b6 for line breaks. Answer with normal line breaks.)")
 
 
-def checker_call(system, user, writer_model):
-    """Fact-check on a different model family than the writer.
+def writer_provider(writer_model):
+    return writer_model.split(":")[1] if writer_model.startswith("gatekeeper:") else writer_model.split(":")[0]
 
-    Optional override: a GEMINI_API_KEY or DEEPSEEK_API_KEY repo secret.
-    Default (no secret needed): gatekeeper POST /ask pinned to Gemini.
-    Gemini failure fails closed — no fallback to the writer's provider.
-    """
-    wprov = writer_model.split(":")[1] if writer_model.startswith("gatekeeper:") else writer_model.split(":")[0]
-    for name in ("gemini", "deepseek"):
-        if name == wprov:
-            continue
-        if not os.environ.get(OPENAI_COMPAT[name][2]):
-            continue
+
+def required_checkers(writer_model):
+    """Eligible checker providers, best first: DeepSeek, Gemini, OpenRouter (free
+    models only, added 2026-12-10 once the gatekeeper is deployed with it), never the
+    writer's own provider and never Grok. (DeepAI was dropped 2026-12-10: its
+    text API is retired and the gatekeeper no longer offers it.) claim_check needs TWO of them to
+    answer PASS; a provider that is unavailable is skipped for the next one."""
+    wprov = writer_provider(writer_model)
+    return [p for p in ("deepseek", "gemini", "openrouter") if p != wprov and p not in BANNED_PROVIDERS]
+
+
+def checker_call_one(provider, system, user):
+    """One checker, one provider, no fallback to any other provider."""
+    if provider in OPENAI_COMPAT and os.environ.get(OPENAI_COMPAT[provider][2]):
         try:
-            return direct_call(name, system, user, max_tokens=900, temperature=0.0)
+            return direct_call(provider, system, user, max_tokens=900, temperature=0.0)
         except Exception as e:
-            log(f"direct checker {name} failed ({str(e)[:80]}); trying gatekeeper Gemini")
-            break
-    if wprov == "gemini":
-        # Writer already used Gemini; check with another non-Grok provider.
-        order = ["deepai"]
-    else:
-        order = ["gemini", "deepai"]
-    errors = []
-    for provider in order:
-        if provider == wprov or provider in BANNED_PROVIDERS:
-            continue
-        try:
-            return gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(20, 40))
-        except Exception as e:
-            errors.append(f"{provider}: {str(e)[:140]}")
-            log(f"claim checker {provider} failed: {str(e)[:140]}")
-    raise RuntimeError("claim check failed closed; no non-writer checker answered: " + "; ".join(errors))
+            log(f"direct checker {provider} failed ({str(e)[:80]}); trying gatekeeper {provider}")
+    if provider == "openrouter":
+        # up to three free models behind one call, each allowed 70 s by the gatekeeper
+        return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, backoff=(20, 40), attempts=2, timeout=250)
+    return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, backoff=(20, 40))
 
 
 # ---------------------------------------------------------------- writing
@@ -364,29 +429,101 @@ WRITER_SYSTEM = (
 )
 
 
+def _clean_labels(text):
+    """Undo common model decoration around the format labels.
+
+    Models often answer "**TITLE:** x", "## TITLE: x", "Title: x" or
+    "BODY: first paragraph" on one line. The content rules are unchanged;
+    only the label markup is normalized so a good draft is not thrown away.
+    """
+    t = (text or "").replace("\r\n", "\n").strip()
+    t = re.sub(r"^```[a-zA-Z]*\n|\n```\s*$", "", t)
+    t = re.sub(r"(?im)^[ \t]*[#>*_ ]*(TITLE|SUMMARY|BODY)[*_ ]*:[*_]*[ \t]*",
+               lambda m: m.group(1).upper() + ": ", t)
+    # "BODY: text on the same line" -> "BODY:\ntext"
+    t = re.sub(r"(?m)^BODY: +(\S)", r"BODY:\n\1", t)
+    t = re.sub(r"(?m)^BODY: *$", "BODY:", t)
+    return t
+
+
+def parse_draft(text):
+    t = _clean_labels(text)
+    m_t = re.search(r"^TITLE:\s*(.+)$", t, re.M)
+    m_s = re.search(r"^SUMMARY:\s*(.+)$", t, re.M)
+    m_b = re.search(r"^BODY:\s*\n(.*)$", t, re.S | re.M)
+    if m_t and m_s and not m_b:
+        # Some replies drop the BODY: label and simply continue after the
+        # SUMMARY line. Take the text after it as the body; every gate check
+        # (length, numbers, cut-off, claim check) still applies to it.
+        m_b = re.search(r"^SUMMARY:[^\n]*\n\s*(\S.*)$", t, re.S | re.M)
+    return m_t, m_s, m_b
+
+
+def format_hint(text):
+    """Short, safe description of a reply that failed the format, for the log
+    and issue #10. Public draft text only; anything secret-shaped is masked."""
+    t = text or ""
+    labels = [l for l in ("TITLE", "SUMMARY", "BODY") if re.search(rf"(?im)^\W*{l}\W*:", t)]
+    head = SECRETISH.sub("[masked]", " ".join(t.split())[:120])
+    return f"{word_count(t)} words, labels found: {','.join(labels) or 'none'}, starts: {head!r}"
+
+
 def write_post(topic):
-    src = topic["source_text"][:2600]
-    kind_note = ("This is one entry of the Galactic Library, the Federation's free history library of poems with "
-                 "researched descriptions. Tell the history plainly for a general reader and invite them to read the entry. "
+    src = topic["source_text"][:SRC_WRITER_CAP]
+    kind_note = ("The source is a poem with a researched description. Retell the history plainly for a general reader. "
                  "Where the source says historians disagree, say so.") if topic["kind"] == "library" else \
-                ("This is a live Federation page. Explain plainly what it is, who it helps, and how to try it.")
+                ("Explain plainly what the source page offers. Say who it helps or how to try it only if the source says so.")
+    kind_note += (" Paraphrase and summarize ONLY what the source states. No reflection, lessons, morals, "
+                  "generalizations, or commentary on what it means (never write things like 'it is easy to read the "
+                  "night as...', 'a plain lesson', 'reminds us', 'teaches us'). No framing, background or scene-setting "
+                  "that is not in the source (for example 'The roots of the clash lay in...'). Do not describe or "
+                  "introduce the source itself (never 'this text is an entry titled', 'the source says', 'this page is'), "
+                  "do not say what series, library or site it belongs to, and give no prices, counts or numbers that are "
+                  "not written in the source. Do not make statements about what is NOT on the page or what the reader will "
+                  "feel or find. A short closing that restates one point from the source is fine.")
+    plan = length_plan(topic)
     user = (f"TOPIC: {topic['label']}\n{kind_note}\n"
-            "Write about 550 words. Aim for 500 to 650 words. Do not write fewer than 420 words, "
-            "and do not write more than 700 words. Develop each point from the source in plain sentences "
-            "instead of stopping early. Output EXACTLY this format:\n"
-            "TITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
+            "Work in two steps. STEP 1: under the label FACTS:, list 6 to 10 key facts copied or closely paraphrased "
+            "from the SOURCE TEXT, one per line starting with '- '. STEP 2: write the post using ONLY those facts and "
+            "wording from the source; every sentence must trace back to a listed fact. "
+            f"Write about {plan[1]} words. Aim for {plan[2]} to {plan[3]} words. Do not write fewer than {plan[4]} words, "
+            f"and do not write more than {plan[5]} words. Develop each fact in plain sentences "
+            "instead of stopping early, but never add filler: if the source is short, a shorter post is right. Output EXACTLY this format:\n"
+            "FACTS:\n- <fact>\n- <fact>\nTITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
             f"SOURCE TEXT:\n{src}")
     text, model = writer_call(WRITER_SYSTEM, user)
-    m_t = re.search(r"^TITLE:\s*(.+)$", text, re.M)
-    m_s = re.search(r"^SUMMARY:\s*(.+)$", text, re.M)
-    m_b = re.search(r"^BODY:\s*\n(.*)$", text, re.S | re.M)
+    m_t, m_s, m_b = parse_draft(text)
     if not (m_t and m_s and m_b):
-        raise RuntimeError("writer output did not follow the format")
+        raise RuntimeError(f"writer output did not follow the format ({model}, {format_hint(text)})")
     title = m_t.group(1).strip().strip('"*# ')
     summary = m_s.group(1).strip().strip('"* ')
     body = m_b.group(1).strip()
     body = re.sub(r"https?://\S+", "", body)  # links are added by the writer script only
+    facts = extract_facts(text)
+    if facts:
+        log(f"writer listed {len(facts)} facts; {facts_grounded(facts, topic['source_text'])}% found in the source (list not published)")
+    else:
+        log("writer returned no FACTS list")
     return title, summary, body, model
+
+
+def extract_facts(text):
+    """The unpublished FACTS list: lines starting '- ' between FACTS: and TITLE:."""
+    m = re.search(r"(?im)^[#*_ ]*FACTS[*_ ]*:[*_]*[ \t]*\n(.*?)(?=^[#*_ ]*TITLE[*_ ]*:)", text or "", re.S | re.M)
+    if not m:
+        return []
+    return [re.sub(r"^[-*\u2022\s]+", "", l).strip() for l in m.group(1).splitlines() if l.strip().startswith(("-", "*", "\u2022"))]
+
+
+def facts_grounded(facts, source):
+    """Percent of listed facts whose content words (5+ letters) are 80%+ present in the source. Logged only."""
+    src = set(re.findall(r"[a-z0-9']+", (source or "").lower()))
+    ok = 0
+    for f in facts:
+        words = [w for w in re.findall(r"[a-z0-9']+", f.lower()) if len(w) >= 5]
+        if not words or sum(w in src for w in words) / len(words) >= 0.8:
+            ok += 1
+    return round(100 * ok / max(1, len(facts)))
 
 
 def word_count(body):
@@ -394,28 +531,29 @@ def word_count(body):
 
 
 def expand_post(topic, title, summary, body, writer_model):
-    """One expansion pass when the draft is under the 380-word minimum.
+    """One expansion pass when the draft is under the minimum (380 words, less for a short source; see min_words_for).
 
     Uses the same writer provider. Does not invent facts: the prompt says
     to add only material that is in the source.
     """
-    src = topic["source_text"][:2600]
+    src = topic["source_text"][:SRC_WRITER_CAP]
+    plan = length_plan(topic)
     user = (
         f"TOPIC: {topic['label']}\n"
-        f"The draft below is {word_count(body)} words. Expand it to about 550 words "
-        "(at least 420, no more than 700). Keep the same title and summary. "
+        f"The draft below is {word_count(body)} words. Expand it to about {plan[1]} words "
+        f"(at least {plan[4]}, no more than {plan[5]}). Keep the same title and summary. "
         "Add detail only from the SOURCE TEXT. Do not invent numbers, dates, names, quotes or features. "
-        "No links or URLs. No markdown except '## ' headings.\n"
+        "Do not describe or introduce the source itself, and do not add counts or prices that are not written in it. "
+        "No reflection, lessons, morals or commentary on meaning. "
+        "No links or URLs. No markdown except '## ' headings. End on a complete sentence.\n"
         "Output EXACTLY this format:\n"
         "TITLE: <title>\nSUMMARY: <summary>\nBODY:\n<paragraphs>\n\n"
         f"DRAFT BODY:\n{body}\n\nSOURCE TEXT:\n{src}"
     )
     text, model = writer_call(WRITER_SYSTEM, user)
-    m_t = re.search(r"^TITLE:\s*(.+)$", text, re.M)
-    m_s = re.search(r"^SUMMARY:\s*(.+)$", text, re.M)
-    m_b = re.search(r"^BODY:\s*\n(.*)$", text, re.S | re.M)
+    m_t, m_s, m_b = parse_draft(text)
     if not (m_t and m_b):
-        log("expand pass did not follow the format; keeping the short draft")
+        log(f"expand pass did not follow the format ({model}, {format_hint(text)}); keeping the short draft")
         return title, summary, body, writer_model
     new_title = m_t.group(1).strip().strip('"*# ') or title
     new_summary = (m_s.group(1).strip().strip('"* ') if m_s else summary) or summary
@@ -425,6 +563,51 @@ def expand_post(topic, title, summary, body, writer_model):
         return title, summary, body, writer_model
     log(f"expand pass: {word_count(body)} -> {word_count(new_body)} words ({model})")
     return new_title, new_summary, new_body, model
+
+
+def quick_problems(title, summary, body, topic):
+    """The deterministic checks, so one repair pass can be tried before the gate."""
+    out = []
+    date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")
+    nums = numbers_unsupported(f"{title}\n{summary}\n{body}", topic["source_text"][:SRC_CHECK_CAP], date_ct)
+    if nums:
+        out.append("These numbers are NOT in the source text, so every sentence using them must be removed or "
+                   "reworded without them: " + ", ".join(nums[:15]))
+    if re.search(r"\b(the|this) source\b", f"{title} {summary} {body}", re.I):
+        out.append("Do not write 'the source' or 'this source'; just state the facts.")
+    mor = moralizing_phrases(f"{title}\n{summary}\n{body}", topic["source_text"])
+    if mor:
+        out.append("Remove every reflective, moralising or generalizing sentence (no lessons, morals, 'it is easy to...', "
+                   "'reminds us'); keep only sentences that restate the source. Found: " + "; ".join(mor[:8]))
+    if not ends_cleanly(body):
+        out.append("The draft is cut off. It must end on a complete sentence.")
+    return out
+
+
+def repair_post(topic, title, summary, body, problems, writer_model):
+    """One rewrite pass that fixes the listed problems. Adds nothing new:
+    only source material may stay. Returns the original draft if the reply is unusable."""
+    src = topic["source_text"][:SRC_WRITER_CAP]
+    user = (
+        f"TOPIC: {topic['label']}\nFix the DRAFT below. Problems found by the checker:\n- " + "\n- ".join(problems) + "\n"
+        "Keep only what the SOURCE TEXT supports. Do not add numbers, dates, names or claims from outside the source. "
+        "Keep about 450 to 650 words, no links, no markdown except '## ' headings, and end on a complete sentence.\n"
+        "Output EXACTLY this format:\nTITLE: <title>\nSUMMARY: <summary>\nBODY:\n<paragraphs>\n\n"
+        f"DRAFT TITLE: {title}\nDRAFT SUMMARY: {summary}\nDRAFT BODY:\n{body}\n\nSOURCE TEXT:\n{src}"
+    )
+    try:
+        text, model = writer_call(WRITER_SYSTEM, user)
+    except Exception as e:
+        log(f"repair pass could not run ({str(e)[:100]}); keeping the draft")
+        return title, summary, body, writer_model
+    m_t, m_s, m_b = parse_draft(text)
+    if not (m_t and m_b):
+        log(f"repair pass did not follow the format ({model}); keeping the draft")
+        return title, summary, body, writer_model
+    new_body = re.sub(r"https?://\S+", "", m_b.group(1).strip())
+    log(f"repair pass: {word_count(body)} -> {word_count(new_body)} words ({model})")
+    return (m_t.group(1).strip().strip('"*# ') or title,
+            (m_s.group(1).strip().strip('"* ') if m_s else summary) or summary, new_body, model)
 
 
 def slugify(s):
@@ -439,7 +622,11 @@ def body_to_html(body):
         if not block:
             continue
         if block.startswith("## "):
-            out.append(f"<h2>{html.escape(block[3:].strip().strip('*'))}</h2>")
+            first, _, rest = block.partition("\n")
+            out.append(f"<h2>{html.escape(first[3:].strip().strip('*'))}</h2>")
+            if rest.strip():
+                rest = re.sub(r"\*\*(.+?)\*\*", r"\1", rest.strip())
+                out.append(f"<p>{html.escape(' '.join(rest.split()))}</p>")
         else:
             block = re.sub(r"\*\*(.+?)\*\*", r"\1", block)
             out.append(f"<p>{html.escape(' '.join(block.split()))}</p>")
@@ -478,20 +665,244 @@ def render(topic, title, summary, body, slug, date_ct, writer_model):
 # ---------------------------------------------------------------- gate
 CHECK_SYSTEM = (
     "You are a strict fact checker for a public blog. Compare the POST with the SOURCE TEXT. "
-    "A claim is SUPPORTED only if the source states it or it follows plainly from it. General, widely known "
-    "background (for example that December nights are long) and plain invitations to visit are acceptable. "
-    "Any specific number, date, name, quote, feature or event not in the source is UNSUPPORTED. "
-    "Answer in this format only:\nVERDICT: PASS or VERDICT: FAIL\nUNSUPPORTED:\n- <claim> (one per line, or 'none')"
+    "Every number, price, count, date, title-to-description pairing (which item has which description), "
+    "named person, product or place, quote and feature in the POST must be directly and literally supported by the SOURCE TEXT. "
+    "Check each one against the source; do not assume. If an item is described with words the source gives to a different item, that is UNSUPPORTED. "
+    "If the POST states a total or a count (for example 'two cost $5') recount it from the source; a wrong or uncheckable count is UNSUPPORTED. "
+    "Claims about what the source page, series, library or site is, who it is for, or what it is called are UNSUPPORTED unless the source says so. "
+    "Anything not literally supported is UNSUPPORTED. The spellings Next-Xus and NextXus are the same name. "
+    "Next-Xus (with the hyphen) is the required spelling of the Federation name; it is correct and must never be listed. "
+    "Also check spelling: list a word as UNSUPPORTED only if it is a clear typo or wrong word form of an ordinary English word "
+    "(for example 'outliven' where 'outlived' is meant, or 'teh') and that word does NOT appear in the SOURCE TEXT. "
+    "Any word or spelling that appears in the SOURCE TEXT is correct, even if unusual (for example 'corvee'). "
+    "List only things that are actually wrong; never list an item you also call supported or 'no issue'. "
+    "The only things you may accept without a source line are plain connective wording and an invitation to read or visit. "
+    "Answer in this format only:\nVERDICT: PASS or VERDICT: FAIL\nUNSUPPORTED:\n- <claim> (one per line, or 'none')\n"
+    "Use VERDICT: PASS only if UNSUPPORTED is 'none'."
 )
 
 
-def claim_check(topic, title, summary, body, writer_model):
-    src = topic["source_text"][:6000]
+def parse_verdict(text):
+    """True only for 'VERDICT: PASS' with an UNSUPPORTED list that is empty or 'none'."""
+    t = text or ""
+    v = re.search(r"VERDICT:\s*\**\s*(PASS|FAIL)", t, re.I)
+    if not v or v.group(1).upper() != "PASS":
+        return False
+    u = re.search(r"UNSUPPORTED:\s*(.*)$", t, re.I | re.S)
+    if not u:
+        return False  # a PASS must carry an explicit UNSUPPORTED list ('none')
+    items = [re.sub(r"^[-*\u2022\s]+", "", l).strip() for l in (u.group(1) if u else "").splitlines()]
+    items = [i for i in items if i]
+    return all(re.fullmatch(r"\W*none\W*(\(.*\))?\W*", i, re.I) for i in items)
+
+
+def unsupported_items(text):
+    """The claims a checker listed under UNSUPPORTED (empty when it says 'none')."""
+    u = re.search(r"UNSUPPORTED:\s*(.*)$", text or "", re.I | re.S)
+    items = [re.sub(r"^[-*\u2022\s]+", "", l).strip() for l in (u.group(1) if u else "").splitlines()]
+    return [i for i in items if i and not re.fullmatch(r"\W*none\W*(\(.*\))?\W*", i, re.I)]
+
+
+NOISE_ITEM = re.compile(r"\bno (issue|problem)\b|\bclaim as stated is supported\b", re.I)
+SPELLING_ITEM = re.compile(r"misspell|spelling|typo|non-?standard|non-?existent word|wrong word", re.I)
+
+
+def clean_items(items, source):
+    """Drop checker items that are not real objections: lines the checker itself
+    calls 'no issue' or 'supported', complaints about the required Next-Xus
+    spelling, and spelling flags on a word the source itself contains."""
+    src_words = set(re.findall(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)?", (source or "").lower()))
+    out = []
+    for it in items:
+        low = it.lower()
+        if NOISE_ITEM.search(it):
+            continue
+        if re.search(r"next-?xus", low) and re.search(r"spell|hyphen", low):
+            continue
+        if SPELLING_ITEM.search(it):
+            quoted = re.findall(r"['\"\u2018\u201c]([^'\"\u2019\u201d]{2,30})['\"\u2019\u201d]", it)
+            first = re.findall(r"[^\W\d_]+", low)[:1]
+            words = [w for q in quoted[:1] for w in re.findall(r"[^\W\d_]+", q.lower())] or first
+            if words and all(w in src_words for w in words):
+                continue
+        out.append(it)
+    return out
+
+
+def judge_verdict(text, source):
+    """(ok, items): parse_verdict, except a FAIL whose every listed item is noise
+    (see clean_items) counts as a PASS. A FAIL with no listed items stays a FAIL."""
+    raw = unsupported_items(text)
+    items = clean_items(raw, source)
+    if parse_verdict(text):
+        return True, []
+    v = re.search(r"VERDICT:\s*\**\s*(PASS|FAIL)", text or "", re.I)
+    if v and v.group(1).upper() == "FAIL" and raw and not items:
+        return True, []
+    if v and v.group(1).upper() == "PASS" and not items:
+        return True, []
+    return False, items
+
+
+def claim_check(topic, title, summary, body, writer_model, need_two_answers=False):
+    """Two different non-writer providers must both return a clean PASS.
+
+    Providers are tried in order (DeepSeek, Gemini, OpenRouter). A checker that is
+    unavailable after its own retries (429, 503, empty reply) is skipped and the
+    next provider is tried. Any FAIL ends the check at once, unless
+    need_two_answers is set: then the next provider is still asked, so a
+    disagreement (one PASS, one FAIL) can be told apart from two FAILs.
+    The gate fails closed unless two providers have answered PASS.
+    """
+    src = topic["source_text"][:SRC_CHECK_CAP]
     post = f"TITLE: {title}\nSUMMARY: {summary}\n{body}"
-    text, model = checker_call(CHECK_SYSTEM, f"SOURCE TEXT:\n{src}\n\nPOST:\n{post}", writer_model)
-    verdict = re.search(r"VERDICT:\s*(PASS|FAIL)", text, re.I)
-    ok = bool(verdict and verdict.group(1).upper() == "PASS")
-    return ok, model, text.strip()[:1500]
+    user = f"SOURCE TEXT:\n{src}\n\nPOST:\n{post}"
+    models, reports, skipped, verdicts = [], [], [], []
+    for prov in required_checkers(writer_model):
+        try:
+            text, model = checker_call_one(prov, CHECK_SYSTEM, user)
+        except Exception as e:
+            skipped.append(f"{prov}: {str(e)[:100]}")
+            log(f"claim checker {prov} unavailable; trying the next provider")
+            continue
+        ok, items = judge_verdict(text, src)
+        models.append(model)
+        verdicts.append({"provider": prov, "model": model, "ok": ok, "items": items})
+        reports.append(f"[{model}] " + text.strip()[:700])
+        if not ok and not need_two_answers:
+            return False, "+".join(models), "\n\n".join(reports)[:1500]
+        if len(verdicts) == 2:
+            break
+    passes = sum(1 for v in verdicts if v["ok"])
+    all_ok = len(verdicts) == 2 and passes == 2
+    detail = {"verdicts": verdicts, "skipped": skipped, "passes": passes,
+              "disagreement": need_two_answers and len(verdicts) == 2 and passes == 1
+              and any(v["items"] for v in verdicts if not v["ok"])}
+    claim_check.last_detail = detail
+    if not all_ok and passes < len(verdicts):
+        return False, "+".join(models), "\n\n".join(reports)[:1500]
+    if not all_ok:
+        raise RuntimeError("claim check failed closed; fewer than two checkers answered PASS"
+                           + (" (unavailable: " + "; ".join(skipped) + ")" if skipped else ""))
+    return True, "+".join(models), "\n\n".join(reports)[:1500]
+
+
+def flagged_claims(detail):
+    out = []
+    for v in (detail or {}).get("verdicts", []):
+        if not v["ok"]:
+            out += v["items"]
+    return out
+
+
+# ---------------------------------------------------------------- deterministic checks
+NUM_WORDS = {
+    "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+    "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13", "fourteen": "14", "fifteen": "15",
+    "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19", "twenty": "20", "thirty": "30",
+    "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90",
+    "hundred": "100", "thousand": "1000", "million": "1000000", "billion": "1000000000",
+}
+NUM_RE = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
+
+
+def _norm_num(tok):
+    return tok.replace(",", "").rstrip(".")
+
+
+def numbers_unsupported(text, source, date_ct):
+    """Numbers in `text` (digits, and spelled-out counts two and up) that the
+    source does not contain. The current year and the post date are allowed.
+    'one' is not checked: it is ordinary prose, not a count."""
+    allowed = {date_ct[:4], str(int(date_ct[:4]) - 1), str(int(date_ct[5:7])), str(int(date_ct[8:10]))}
+    # looser than NUM_RE: "v1.1" or "(3-in-1)" in the source still supply 1.1, 3, 1
+    src_digits = {_norm_num(m) for m in re.findall(r"\d[\d,]*(?:\.\d+)?", source)}
+    src_words = {w.lower() for w in re.findall(r"[A-Za-z]+", source)}
+    missing = []
+    for m in NUM_RE.findall(text):
+        n = _norm_num(m)
+        if n in allowed or n in src_digits:
+            continue
+        # the source may write the same count as a word (e.g. 3 / three)
+        w = next((k for k, v in NUM_WORDS.items() if v == n), None)
+        if w and w in src_words:
+            continue
+        missing.append(n)
+    for w in re.findall(r"[A-Za-z]+", text):
+        lw = w.lower()
+        if lw in NUM_WORDS and lw not in src_words and NUM_WORDS[lw] not in src_digits:
+            missing.append(w)
+    return sorted(set(missing), key=str.lower)
+
+
+MORALIZING = [
+    r"\ba (plain|simple|clear|quiet|real|hard|useful|good) (lesson|reminder|truth)\b",
+    r"\b(reminds?|teaches|taught|tells|shows|reminding) us\b",
+    r"\bit is (easy|tempting|natural|fair|worth noting|worth remembering) (to|that)\b",
+    r"\beasy to (read|see|say|forget|assume|imagine|mistake)\b",
+    r"\bserves? as (a|an) (reminder|lesson|testament|warning)\b",
+    r"\bstands? as (a|an) (plain |quiet |lasting )?(lesson|reminder|testament|warning|symbol)\b",
+    r"\bworth remembering\b",
+    r"\bthe (real|true|deeper|larger|bigger|wider) (lesson|point|meaning|story|question)\b",
+    r"\bwe (can|should|must|might) (learn|remember|ask|take)\b",
+    r"\blesson (of|from|in) (this|the|that|it)\b",
+    r"\b(a|the) moral\b",
+    r"\bin the end,? what\b",
+    r"\bwhat (it|this|that) (really )?(means|shows|teaches)\b",
+    r"\bleaves? (the event|the story|it|us) in an odd place\b",
+    r"\bthis (gap|contrast|tension) (is|shows|says)\b",
+]
+MORALIZING_RX = [re.compile(p, re.I) for p in MORALIZING]
+
+
+def moralizing_phrases(text, source):
+    """Reflective or moralising phrases in `text` that the source does not
+    itself contain (a phrase the source uses may be repeated)."""
+    low_src = re.sub(r"\s+", " ", (source or "").lower())
+    out = []
+    for rx in MORALIZING_RX:
+        for m in rx.finditer(text or ""):
+            phrase = re.sub(r"\s+", " ", m.group(0).lower())
+            if phrase not in low_src and phrase not in out:
+                out.append(phrase)
+    return out
+
+
+def ends_cleanly(body):
+    """False only when the draft looks cut off: its last text line is a bare
+    heading, or the last text line does not end with sentence-ending
+    punctuation. A heading followed by a complete paragraph is a clean ending
+    (a single newline between them does not split the block)."""
+    lines = [l.strip() for l in (body or "").splitlines() if l.strip()]
+    if not lines:
+        return False
+    last = re.sub(r"[\s*_]+$", "", lines[-1])
+    if last.startswith("#"):
+        return False
+    return bool(re.search(r"[.!?][\"\'\u201d\u2019)\]]*$", last))
+
+
+def hyphenate_federation_name(text, source):
+    """Write the Federation's name as Next-Xus in generated text. Titles that
+    the source itself prints on their own line (book and product titles such as
+    'The Immutable HumanCodex NextXus') are left exactly as the source spells them."""
+    protected = []
+    for line in (source or "").splitlines():
+        line = re.sub(r"\s*\$\d[\d.,]*\s*$", "", line.strip())  # drop a trailing price
+        if (len(line.split()) >= 3 and len(line) <= 120 and "NextXus" in line
+                and not re.search(r"\b(Store|Federation|Blog|Hub|Portal|Network|Home)\b", line)):
+            protected.append(line)  # a multi-word title line, not the site or Federation name
+    protected.sort(key=len, reverse=True)
+    stash = {}
+    for i, line in enumerate(protected):
+        key = f"\u0001{i}\u0001"
+        if line in text:
+            text = text.replace(line, key)
+            stash[key] = line
+    text = re.sub(r"(?<![\w-])Next[Xx]us(?![\w-])", "Next-Xus", text)
+    for key, line in stash.items():
+        text = text.replace(key, line)
+    return text
 
 
 def date_slug_prefix():
@@ -505,8 +916,9 @@ def links_in(page):
 def gate(page_html, title, summary, body, topic, writer_model):
     reasons = []
     words = len(re.findall(r"\b\w+\b", body))
-    if not (MIN_WORDS <= words <= MAX_WORDS):
-        reasons.append(f"length {words} words, outside {MIN_WORDS}-{MAX_WORDS}")
+    min_w = min_words_for(topic)
+    if not (min_w <= words <= MAX_WORDS):
+        reasons.append(f"length {words} words, outside {min_w}-{MAX_WORDS}")
     if not (10 <= len(title) <= 90):
         reasons.append(f"title length {len(title)}")
     if re.search(r"\bDRAFT\b", page_html) or re.search(r"noindex", page_html, re.I):
@@ -519,6 +931,17 @@ def gate(page_html, title, summary, body, topic, writer_model):
             reasons.append(f"forbidden domain text: {m.group(0)}")
     if re.search(r"\b(grok|x\.ai)\b", body, re.I):
         reasons.append("mentions Grok/xAI")
+    if re.search(r"\b(the|this) source\b", f"{title} {summary} {body}", re.I):
+        reasons.append("draft talks about 'the source' instead of the subject")
+    mor = moralizing_phrases(f"{title}\n{summary}\n{body}", topic["source_text"])
+    if mor:
+        reasons.append("reflective or moralising wording not in the source: " + "; ".join(mor[:6]))
+    if not ends_cleanly(body):
+        reasons.append("draft ends mid-sentence or on a heading (cut off)")
+    date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")
+    bad_nums = numbers_unsupported(f"{title}\n{summary}\n{body}", topic["source_text"][:SRC_CHECK_CAP], date_ct)
+    if bad_nums:
+        reasons.append("numbers not found in the source: " + ", ".join(bad_nums[:12]))
     if SECRETISH.search(page_html):
         reasons.append("secret-like string present")
     try:
@@ -546,9 +969,10 @@ def gate(page_html, title, summary, body, topic, writer_model):
         if st != 200:
             reasons.append(f"link {url} returned {st}")
     checker_model, checker_report = "none", ""
+    claim_check.last_detail = {}
     if not reasons:
         try:
-            ok, checker_model, checker_report = claim_check(topic, title, summary, body, writer_model)
+            ok, checker_model, checker_report = claim_check(topic, title, summary, body, writer_model, need_two_answers=True)
             if not ok:
                 reasons.append("claim check FAILED (unsupported claims)")
         except Exception as e:
@@ -683,6 +1107,54 @@ def summary_line(s):
     log(s)
 
 
+# ---------------------------------------------------------------- missed-run note
+# Cron slots in UTC (workflow file): 7:47 AM, 12:47 PM and 5:47 PM CST. Off :00 on purpose,
+# because GitHub delays or drops scheduled runs at the start of the hour.
+SLOTS_UTC = [(13, 47), (18, 47), (23, 47)]
+
+
+def missed_slots(prev_started, now_utc, grace_min=60):
+    """Expected cron slots after the previous scheduled run and more than
+    `grace_min` minutes before now (so a slightly late run is not 'missed')."""
+    out = []
+    day = (prev_started - dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    while day <= now_utc:
+        for h, m in SLOTS_UTC:
+            slot = day.replace(hour=h, minute=m)
+            if prev_started < slot < now_utc - dt.timedelta(minutes=grace_min):
+                out.append(slot)
+        day += dt.timedelta(days=1)
+    return out
+
+
+def note_missed_slots(now_utc):
+    """Scheduled runs only. If the previous scheduled run left earlier slots
+    unserved, say so in the run summary and as a ::warning:: (no issue comment). Read-only. Never touches the blog."""
+    if os.environ.get("GITHUB_EVENT_NAME") != "schedule":
+        return
+    try:
+        st, data = gh("GET", "/actions/workflows/daily-blog-writer.yml/runs?event=schedule&per_page=10")
+        runs = data.get("workflow_runs", []) if isinstance(data, dict) else []
+        cur = str(os.environ.get("GITHUB_RUN_ID", ""))
+        prev = [r for r in runs if str(r.get("id")) != cur and r.get("created_at")]
+        if st != 200 or not prev:
+            return
+        prev_started = max(dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) for r in prev)
+        lost = missed_slots(prev_started, now_utc)
+        if not lost:
+            return
+        when = ", ".join(x.strftime("%b %d %H:%M UTC") for x in lost)
+        msg = (f"Missed scheduled slot(s): {when}. The previous scheduled run started "
+               f"{prev_started.strftime('%b %d %H:%M UTC')}. GitHub can delay or drop scheduled runs; "
+               "nothing was published for the missed slot(s).")
+        print(f"::warning title=Missed scheduled run::{msg}", flush=True)
+        summary_line("MISSED SLOT: " + msg)
+        # No issue comment: the missed-slot note stays in the run log, the
+        # ::warning:: annotation and the step summary (Roger, Dec 10 2026).
+    except Exception as e:
+        log(f"missed-run check skipped: {str(e)[:100]}")
+
+
 # ---------------------------------------------------------------- main
 def main():
     cfg = load_json(AB / "topics.json", {})
@@ -694,6 +1166,7 @@ def main():
     attempts = int(os.environ.get("AUTOBLOG_ATTEMPTS", "3"))
     now_utc = dt.datetime.now(dt.timezone.utc)
     date_ct = now_utc.astimezone(CT).strftime("%Y-%m-%d")
+    note_missed_slots(now_utc)
     daily_zero_post_note(now_utc)
 
     for n in range(1, attempts + 1):
@@ -716,8 +1189,15 @@ def main():
                 kind = "pages" if kind == "library" else "library"
                 continue
             title, summ, body, writer_model = write_post(topic)
-            if word_count(body) < MIN_WORDS:
+            if word_count(body) < min_words_for(topic):
                 title, summ, body, writer_model = expand_post(topic, title, summ, body, writer_model)
+            src_all = topic["source_text"]
+            title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))
+            problems = quick_problems(title, summ, body, topic)
+            if problems:
+                log("deterministic problems, one repair pass: " + " | ".join(p[:140] for p in problems))
+                title, summ, body, writer_model = repair_post(topic, title, summ, body, problems, writer_model)
+                title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))
             slug = f"{date_ct}-{slugify(title)}"
             if (POSTS / f"{slug}.html").exists():
                 slug += f"-{now_utc.strftime('%H%M')}"
@@ -726,6 +1206,25 @@ def main():
             if dump:
                 Path(dump).write_text(page, encoding="utf-8")
             reasons, checker_model, report, words = gate(page, title, summ, body, topic, writer_model)
+            detail = getattr(claim_check, "last_detail", {})
+            if reasons == ["claim check FAILED (unsupported claims)"] and detail.get("disagreement"):
+                flagged = flagged_claims(detail)
+                log("checker disagreement: one PASS, one FAIL; one targeted repair pass for: "
+                    + " | ".join(f[:120] for f in flagged[:6]))
+                probs = ["A fact checker says these claims in the DRAFT are NOT directly supported by the SOURCE TEXT:\n  - "
+                         + "\n  - ".join(flagged[:8])
+                         + "\nRemove or rewrite ONLY the sentences that contain these claims so that they say only what the "
+                           "source says (or delete them). Do not change any other sentence, heading or the ending. Do not add "
+                           "framing, background or new claims."]
+                r_title, r_summ, r_body, r_model = repair_post(topic, title, summ, body, probs, writer_model)
+                if r_body.strip() != body.strip():
+                    title, summ, body, writer_model = r_title, r_summ, r_body, r_model
+                    title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))
+                    page = render(topic, title, summ, body, slug, date_ct, writer_model)
+                    reasons, checker_model, report, words = gate(page, title, summ, body, topic, writer_model)
+                    log("after targeted repair: " + ("PASS" if not reasons else "still failing: " + "; ".join(reasons)[:200]))
+                else:
+                    log("targeted repair did not change the draft; keeping the failure")
         except Exception as e:
             reasons = [f"error: {str(e)[:300]}"]
         if reasons:

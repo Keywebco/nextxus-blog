@@ -3,17 +3,20 @@
 # only, Federation AI providers only (never Grok/xAI).
 #
 # Builder/advisor rule (Roger, Dec 6 2026, 10:44 AM CT): this workflow only
-# proposes. It opens a PR and records the writer model. The claim check uses
-# a different provider (Gemini by default). federation-advisor.yml is then
+# proposes. It opens a PR and records the writer model. The claim check needs
+# TWO providers, neither the writer's own (DeepSeek and Gemini by default),
+# to both pass; one FAIL or one unavailable checker blocks the post. federation-advisor.yml is then
 # dispatched with input `pr` and decides the merge. This workflow does not
 # merge on its own.
 name: Daily blog writer
 
 on:
   schedule:
-    - cron: "0 14 * * *"   # 8:00 AM CT (CST, UTC-6). 9:00 AM during CDT.
-    - cron: "0 19 * * *"   # 1:00 PM CT (CST).       2:00 PM during CDT.
-    - cron: "0 0 * * *"    # 6:00 PM CT (CST).       7:00 PM during CDT.
+    # Off the top of the hour on purpose: GitHub delays or drops scheduled runs
+    # at :00. Keep SLOTS_UTC in autoblog/writer.py in step with these lines.
+    - cron: "47 13 * * *"  # 7:47 AM CT (CST, UTC-6); posts about 8 AM. 8:47 AM during CDT.
+    - cron: "47 18 * * *"  # 12:47 PM CT (CST), posts about 1 PM.       1:47 PM during CDT.
+    - cron: "47 23 * * *"  # 5:47 PM CT (CST), posts about 6 PM.        6:47 PM during CDT.
   workflow_dispatch:
     inputs:
       kind:
@@ -48,8 +51,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           AUTOBLOG_KIND: ${{ github.event.inputs.kind }}
           # Optional direct provider keys. Not required: the claim checker
-          # defaults to gatekeeper POST /ask with provider gemini (different
-          # from the writer, which uses MiMo). A key here is an override.
+          # defaults to gatekeeper POST /ask pinned to deepseek and gemini
+          # (different from the writer, which uses MiMo). A key here is an override.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           MIMO_API_KEY: ${{ secrets.MIMO_API_KEY }}
@@ -57,6 +60,15 @@ jobs:
           GATEKEEPER_ASK_KEY: ${{ secrets.GATEKEEPER_ASK_KEY }}
         run: |
           python3 autoblog/writer.py && echo "passed=true" >> "$GITHUB_OUTPUT" || echo "passed=false" >> "$GITHUB_OUTPUT"
+
+      - name: Flag a run that proposed no post
+        # The job still ends green (a failed gate is not a broken workflow),
+        # but a warning annotation and summary line make "nothing published"
+        # visible to anyone reading the run, the checks API, or a health bot.
+        if: steps.gate.outputs.passed != 'true'
+        run: |
+          echo "::warning title=No post proposed::The quality gate passed no post this run. Nothing was published. See the step summary above for the reasons for each failed topic."
+          echo "POSTS_PROPOSED=0 (gate passed no post; nothing published)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open the pull request
         if: steps.gate.outputs.passed == 'true'
@@ -82,7 +94,7 @@ jobs:
           print(f"- Source: {m['source']}")
           print(f"- Writer model: `{m['writer_model']}`")
           print(f"- Claim checker model (different provider): `{m['checker_model']}`")
-          print("- Gate: links 200, Federation links only next-xus.net/.org/.info/.biz, no DRAFT/noindex, length bounds, claim check PASS.\n")
+          print("- Gate: links 200, Federation links only next-xus.net/.org/.info/.biz, no DRAFT/noindex, length bounds, every number in the source, no cut-off ending, claim check PASS from two providers.\n")
           print("<details><summary>Claim checker report</summary>\n\n```\n" + m["checker_report"] + "\n```\n</details>")
           PY
           title=$(python3 -c "import json;print('Blog: '+json.load(open('autoblog/last-pass.json'))['title'])")
