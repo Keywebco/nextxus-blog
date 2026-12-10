@@ -1,0 +1,11 @@
+{
+ "slug": "2026-12-10-modu-and-the-rise-of-the-chanyu",
+ "title": "Modu and the Rise of the Chanyu",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-10-modu-and-the-rise-of-the-chanyu.html",
+ "topic": "lib-1237",
+ "source": "https://next-xus.org/library/#1237",
+ "writer_model": "gatekeeper:mimo",
+ "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
+ "words": 234,
+ "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
+}
