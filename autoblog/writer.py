@@ -339,7 +339,9 @@ def gatekeeper_call(prompt):
     # is one search term that matches no vault file.
     lines = [("\u2060".join(l.split())) for l in prompt.split("\n")]
     q = "\u2060\u00b6\u2060".join(lines)
-    url = GATEKEEPER.rstrip("/") + "/ask?q=" + urllib.parse.quote(q)
+    # difficulty=hard: the gatekeeper's default chain is free-OpenRouter-first for easy
+    # tasks (Dec 10); a blog post must be written by MiMo, then DeepSeek, then Gemini.
+    url = GATEKEEPER.rstrip("/") + "/ask?difficulty=hard&q=" + urllib.parse.quote(q)
     last = None
     for attempt in range(3):
         try:

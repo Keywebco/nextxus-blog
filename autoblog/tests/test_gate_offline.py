@@ -407,5 +407,55 @@ class OpenRouterChecker(unittest.TestCase):
         self.assertEqual(model, "gatekeeper:openrouter")
 
 
+class Pinning(unittest.TestCase):
+    """The writer is pinned to MiMo and every checker is pinned to one named provider."""
+
+    def run_with_fake_fetch(self, fn):
+        sent = []
+        orig, orig_sleep = writer.fetch, writer.time.sleep
+
+        def fake(url, timeout=40, data=None, headers=None, method=None):
+            sent.append((method, url, json.loads(data) if data else None))
+            prov = json.loads(data)["provider"] if data else "mimo"
+            return 200, json.dumps({"ok": True, "answer": "text", "provider": prov, "sources": []}).encode()
+        writer.fetch, writer.time.sleep = fake, (lambda s: None)
+        saved = {k: os.environ.pop(k) for k in ("MIMO_API_KEY", "DEEPSEEK_API_KEY") if k in os.environ}
+        try:
+            fn()
+        finally:
+            writer.fetch, writer.time.sleep = orig, orig_sleep
+            os.environ.update(saved)
+        return sent
+
+    def test_writer_posts_pinned_to_mimo(self):
+        sent = self.run_with_fake_fetch(lambda: writer.writer_call("sys", "user"))
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][0], "POST")
+        self.assertEqual(sent[0][2]["provider"], "mimo")
+        self.assertTrue(sent[0][2]["raw"])
+
+    def test_every_checker_is_pinned_and_none_is_mimo_or_grok(self):
+        for prov in writer.required_checkers("gatekeeper:mimo"):
+            sent = self.run_with_fake_fetch(lambda: writer.checker_call_one(prov, "s", "u"))
+            self.assertEqual([x[2]["provider"] for x in sent], [prov])
+            self.assertNotIn(prov, ("mimo", "grok", "xai"))
+
+    def test_get_fallback_asks_for_the_hard_chain(self):
+        orig = writer.fetch
+        seen = []
+
+        def fake(url, timeout=40, data=None, headers=None, method=None):
+            seen.append(url)
+            if "/status" in url:
+                return 200, b'{"llm": {"last_provider": "mimo"}}'
+            return 200, b'{"answer": "x", "sources": []}'
+        writer.fetch = fake
+        try:
+            writer.gatekeeper_call("hello world")
+        finally:
+            writer.fetch = orig
+        self.assertTrue(seen[0].startswith(writer.GATEKEEPER.rstrip("/") + "/ask?difficulty=hard&q="))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
