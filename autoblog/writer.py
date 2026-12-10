@@ -657,7 +657,7 @@ def render(topic, title, summary, body, slug, date_ct, writer_model):
         '<p class="post-meta">AI-assisted post. A Federation AI wrote it from the source page above; a different AI '
         'checked every claim against that page, and every link was tested before it went live.</p>\n'
         f'<!-- autoblog: topic={topic["id"]} writer={writer_model} -->\n'
-        '<p><a href="../index.html">&larr; Back to the NextXus Blog</a></p>\n</main>'
+        '<p><a href="../index.html">&larr; Back to the Next-Xus Blog</a></p>\n</main>'
     )
     return head + main + tail
 
@@ -810,6 +810,143 @@ def _norm_num(tok):
     return tok.replace(",", "").rstrip(".")
 
 
+# Spelled-out numbers and years, e.g. "two hundred", "two hundred and nine",
+# "two oh nine" (209 BCE, Galactic Library 1237), "nineteen forty-five".
+_NW_UNITS = {"zero": 0, "oh": 0, "o": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+             "six": 6, "seven": 7, "eight": 8, "nine": 9}
+_NW_TEENS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+             "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}
+_NW_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+            "eighty": 80, "ninety": 90}
+_NW_SCALES = {"hundred": 100, "thousand": 1000, "million": 10**6, "billion": 10**9}
+_NW_ALL = set(_NW_UNITS) | set(_NW_TEENS) | set(_NW_TENS) | set(_NW_SCALES)
+_NW_RUN = re.compile(r"\b(?:" + "|".join(sorted(_NW_ALL | {"and"}, key=len, reverse=True)) + r")\b(?:[\s-]+\b(?:"
+                     + "|".join(sorted(_NW_ALL | {"and"}, key=len, reverse=True)) + r")\b)*", re.I)
+
+
+_NW_SMALL = set(_NW_UNITS) | set(_NW_TEENS) | set(_NW_TENS)
+_NW_MULT = {"hundred": 100, "thousand": 1000, "million": 10**6, "billion": 10**9}
+
+
+def _nw_valid_cardinal(ws):
+    """True if the words form one ordinary number in English order:
+    (thousands/millions) (hundreds) (tens + unit | teen | unit)."""
+    i, n = 0, len(ws)
+
+    def small(i):  # tens+unit | teen | unit
+        if i < n and ws[i] in _NW_TENS:
+            i += 1
+            if i < n and ws[i] in _NW_UNITS and ws[i] not in ("oh", "o", "zero"):
+                i += 1
+            return i
+        if i < n and (ws[i] in _NW_TEENS or ws[i] in _NW_UNITS):
+            return i + 1
+        return i
+    # big scales
+    while True:
+        j = small(i)
+        if j < n and ws[j] in ("thousand", "million", "billion"):
+            if j == i:
+                return False
+            i = j + 1
+            continue
+        break
+    j = small(i)
+    if j < n and ws[j] == "hundred":
+        if j == i:
+            return False
+        i = j + 1
+        i = small(i)
+    elif j > i:
+        i = j
+    return i == n and n > 0
+
+
+def _nw_add(ws):
+    total, cur = 0, 0
+    for w in ws:
+        if w in _NW_UNITS:
+            cur += _NW_UNITS[w]
+        elif w in _NW_TEENS:
+            cur += _NW_TEENS[w]
+        elif w in _NW_TENS:
+            cur += _NW_TENS[w]
+        elif w == "hundred":
+            cur = (cur or 1) * 100
+        else:
+            total += (cur or 1) * _NW_MULT[w]
+            cur = 0
+    return total + cur
+
+
+def _nw_readings(words):
+    """Values a run of number words (no 'and') can stand for.
+    'two hundred nine' {209}; 'two oh nine' {209}; 'nineteen forty five' {1945};
+    'twenty two' {22}; 'twenty twenty six' {2026}."""
+    out = set()
+    if not words or words == ["o"]:
+        return out
+    has_oh = any(w in ("oh", "o") for w in words)
+    if not has_oh and _nw_valid_cardinal(words):
+        out.add(str(_nw_add(words)))
+        return out
+    if has_oh:
+        # digit-by-digit with 'oh' = 0: 'two oh nine' = 209, 'nineteen oh five' = 1905
+        parts, cur = [], []
+        for w in words:
+            if w in ("oh", "o", "zero"):
+                if cur:
+                    parts.append(str(_nw_add(cur)))
+                parts.append("0")
+                cur = []
+                continue
+            if cur and w in _NW_SMALL and cur[-1] in _NW_SMALL and not (
+                    cur[-1] in _NW_TENS and w in _NW_UNITS):
+                parts.append(str(_nw_add(cur)))
+                cur = []
+            cur.append(w)
+        if cur:
+            parts.append(str(_nw_add(cur)))
+        if len(parts[0]) >= 2:
+            digits = parts[0] + "".join(x[-1] for x in parts[1:])
+        else:
+            digits = "".join(parts)
+        return {str(int(digits))}
+    # spoken year in two halves: 'nineteen | forty five', 'twenty | twenty six'
+    for k in range(1, len(words)):
+            a, b = words[:k], words[k:]
+            if _nw_valid_cardinal(a) and _nw_valid_cardinal(b):
+                va, vb = _nw_add(a), _nw_add(b)
+                if 1 <= va <= 99 and 0 <= vb <= 99:
+                    out.add(str(int(f"{va}{vb:02d}")))
+    return out
+
+
+def spelled_numbers(text):
+    """Digit strings for every spelled-out number or year in `text`."""
+    out = set()
+    for m in _NW_RUN.finditer(text or ""):
+        words = [w.lower() for w in re.findall(r"[A-Za-z]+", m.group(0))]
+        groups, g = [], []
+        for w in words:
+            if w == "and":
+                if g:
+                    groups.append(g)
+                g = []
+            else:
+                g.append(w)
+        if g:
+            groups.append(g)
+        groups = [g for g in groups if g != ["o"]]
+        if len(groups) > 1 and all(_nw_valid_cardinal(x) and not any(w in ("oh", "o") for w in x) for x in groups):
+            # 'and' joins one number: 'two hundred and nine' = 209 only
+            out.add(str(sum(_nw_add(x) for x in groups)))
+            continue
+        for grp in groups:
+            out |= _nw_readings(grp)
+    return out
+
+
 def numbers_unsupported(text, source, date_ct):
     """Numbers in `text` (digits, and spelled-out counts two and up) that the
     source does not contain. The current year and the post date are allowed.
@@ -818,6 +955,10 @@ def numbers_unsupported(text, source, date_ct):
     # looser than NUM_RE: "v1.1" or "(3-in-1)" in the source still supply 1.1, 3, 1
     src_digits = {_norm_num(m) for m in re.findall(r"\d[\d,]*(?:\.\d+)?", source)}
     src_words = {w.lower() for w in re.findall(r"[A-Za-z]+", source)}
+    # spelled-out numbers and years in the source count as their digit forms
+    src_spelled = spelled_numbers(source)
+    src_digits |= src_spelled
+    text_spelled = spelled_numbers(text)
     missing = []
     for m in NUM_RE.findall(text):
         n = _norm_num(m)
@@ -828,10 +969,26 @@ def numbers_unsupported(text, source, date_ct):
         if w and w in src_words:
             continue
         missing.append(n)
-    for w in re.findall(r"[A-Za-z]+", text):
+    # words inside a spelled-out number ('two hundred') are judged by that
+    # number's value below, not one word at a time
+    in_phrase = set()
+    for m in _NW_RUN.finditer(text):
+        if spelled_numbers(m.group(0)):
+            in_phrase.update(range(m.start(), m.end()))
+    for m in re.finditer(r"[A-Za-z]+", text):
+        w = m.group(0)
         lw = w.lower()
+        if m.start() in in_phrase and lw != "one":
+            continue
         if lw in NUM_WORDS and lw not in src_words and NUM_WORDS[lw] not in src_digits:
             missing.append(w)
+    # a spelled-out number in the draft is supported if its value is in the source
+    for v in text_spelled:
+        if v == "1":
+            continue  # 'one' is ordinary prose ('no one'), not checked
+        if v not in allowed and v not in src_digits and not any(
+                w in src_words for w, d in NUM_WORDS.items() if d == v):
+            missing.append(v)
     return sorted(set(missing), key=str.lower)
 
 
