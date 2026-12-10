@@ -447,6 +447,7 @@ def write_post(topic):
                   "'this text is an entry titled', 'the source says', 'this page is'), do not say what series, "
                   "library or site it belongs to, and do not give prices, counts or numbers unless they are written "
                   "in the source. Do not state a count of items unless the source states that count. "
+                  "Do not add framing, background or scene-setting sentences that are not in the source, for example 'The roots of the clash lay in...' or 'Leslie had a strong position.'. "
                   "Stay with what the source says: no concluding morals, lessons or reflections, no claims about what "
                   "the reader will feel or find, and no statement about what is NOT on the page.")
     user = (f"TOPIC: {topic['label']}\n{kind_note}\n"
@@ -556,7 +557,11 @@ def body_to_html(body):
         if not block:
             continue
         if block.startswith("## "):
-            out.append(f"<h2>{html.escape(block[3:].strip().strip('*'))}</h2>")
+            first, _, rest = block.partition("\n")
+            out.append(f"<h2>{html.escape(first[3:].strip().strip('*'))}</h2>")
+            if rest.strip():
+                rest = re.sub(r"\*\*(.+?)\*\*", r"\1", rest.strip())
+                out.append(f"<p>{html.escape(' '.join(rest.split()))}</p>")
         else:
             block = re.sub(r"\*\*(.+?)\*\*", r"\1", block)
             out.append(f"<p>{html.escape(' '.join(block.split()))}</p>")
@@ -621,18 +626,27 @@ def parse_verdict(text):
     return all(re.fullmatch(r"\W*none\W*(\(.*\))?\W*", i, re.I) for i in items)
 
 
-def claim_check(topic, title, summary, body, writer_model):
+def unsupported_items(text):
+    """The claims a checker listed under UNSUPPORTED (empty when it says 'none')."""
+    u = re.search(r"UNSUPPORTED:\s*(.*)$", text or "", re.I | re.S)
+    items = [re.sub(r"^[-*\u2022\s]+", "", l).strip() for l in (u.group(1) if u else "").splitlines()]
+    return [i for i in items if i and not re.fullmatch(r"\W*none\W*(\(.*\))?\W*", i, re.I)]
+
+
+def claim_check(topic, title, summary, body, writer_model, need_two_answers=False):
     """Two different non-writer providers must both return a clean PASS.
 
     Providers are tried in order (DeepSeek, Gemini, DeepAI). A checker that is
     unavailable after its own retries (429, 503, empty reply) is skipped and the
-    next provider is tried. Any FAIL ends the check at once. The gate fails
-    closed unless two providers have answered PASS.
+    next provider is tried. Any FAIL ends the check at once, unless
+    need_two_answers is set: then the next provider is still asked, so a
+    disagreement (one PASS, one FAIL) can be told apart from two FAILs.
+    The gate fails closed unless two providers have answered PASS.
     """
     src = topic["source_text"][:SRC_CHECK_CAP]
     post = f"TITLE: {title}\nSUMMARY: {summary}\n{body}"
     user = f"SOURCE TEXT:\n{src}\n\nPOST:\n{post}"
-    models, reports, skipped = [], [], []
+    models, reports, skipped, verdicts = [], [], [], []
     for prov in required_checkers(writer_model):
         try:
             text, model = checker_call_one(prov, CHECK_SYSTEM, user)
@@ -642,13 +656,32 @@ def claim_check(topic, title, summary, body, writer_model):
             continue
         ok = parse_verdict(text)
         models.append(model)
+        verdicts.append({"provider": prov, "model": model, "ok": ok, "items": unsupported_items(text)})
         reports.append(f"[{model}] " + text.strip()[:700])
-        if not ok:
+        if not ok and not need_two_answers:
             return False, "+".join(models), "\n\n".join(reports)[:1500]
-        if len(models) == 2:
-            return True, "+".join(models), "\n\n".join(reports)[:1500]
-    raise RuntimeError("claim check failed closed; fewer than two checkers answered PASS"
-                       + (" (unavailable: " + "; ".join(skipped) + ")" if skipped else ""))
+        if len(verdicts) == 2:
+            break
+    passes = sum(1 for v in verdicts if v["ok"])
+    all_ok = len(verdicts) == 2 and passes == 2
+    detail = {"verdicts": verdicts, "skipped": skipped, "passes": passes,
+              "disagreement": need_two_answers and len(verdicts) == 2 and passes == 1
+              and any(v["items"] for v in verdicts if not v["ok"])}
+    claim_check.last_detail = detail
+    if not all_ok and passes < len(verdicts):
+        return False, "+".join(models), "\n\n".join(reports)[:1500]
+    if not all_ok:
+        raise RuntimeError("claim check failed closed; fewer than two checkers answered PASS"
+                           + (" (unavailable: " + "; ".join(skipped) + ")" if skipped else ""))
+    return True, "+".join(models), "\n\n".join(reports)[:1500]
+
+
+def flagged_claims(detail):
+    out = []
+    for v in (detail or {}).get("verdicts", []):
+        if not v["ok"]:
+            out += v["items"]
+    return out
 
 
 # ---------------------------------------------------------------- deterministic checks
@@ -692,16 +725,17 @@ def numbers_unsupported(text, source, date_ct):
 
 
 def ends_cleanly(body):
-    """False when the draft looks cut off: it ends on a heading, or its last
-    paragraph does not end with sentence-ending punctuation."""
-    paras = [b.strip() for b in re.split(r"\n\s*\n", (body or "").strip()) if b.strip()]
-    if not paras:
+    """False only when the draft looks cut off: its last text line is a bare
+    heading, or the last text line does not end with sentence-ending
+    punctuation. A heading followed by a complete paragraph is a clean ending
+    (a single newline between them does not split the block)."""
+    lines = [l.strip() for l in (body or "").splitlines() if l.strip()]
+    if not lines:
         return False
-    last = paras[-1]
+    last = re.sub(r"[\s*_]+$", "", lines[-1])
     if last.startswith("#"):
         return False
-    last = re.sub(r"[\s*_]+$", "", last)
-    return bool(re.search(r"[.!?][\"'\u201d\u2019)\]]*$", last))
+    return bool(re.search(r"[.!?][\"\'\u201d\u2019)\]]*$", last))
 
 
 def hyphenate_federation_name(text, source):
@@ -787,9 +821,10 @@ def gate(page_html, title, summary, body, topic, writer_model):
         if st != 200:
             reasons.append(f"link {url} returned {st}")
     checker_model, checker_report = "none", ""
+    claim_check.last_detail = {}
     if not reasons:
         try:
-            ok, checker_model, checker_report = claim_check(topic, title, summary, body, writer_model)
+            ok, checker_model, checker_report = claim_check(topic, title, summary, body, writer_model, need_two_answers=True)
             if not ok:
                 reasons.append("claim check FAILED (unsupported claims)")
         except Exception as e:
@@ -970,6 +1005,25 @@ def main():
             if dump:
                 Path(dump).write_text(page, encoding="utf-8")
             reasons, checker_model, report, words = gate(page, title, summ, body, topic, writer_model)
+            detail = getattr(claim_check, "last_detail", {})
+            if reasons == ["claim check FAILED (unsupported claims)"] and detail.get("disagreement"):
+                flagged = flagged_claims(detail)
+                log("checker disagreement: one PASS, one FAIL; one targeted repair pass for: "
+                    + " | ".join(f[:120] for f in flagged[:6]))
+                probs = ["A fact checker says these claims in the DRAFT are NOT directly supported by the SOURCE TEXT:\n  - "
+                         + "\n  - ".join(flagged[:8])
+                         + "\nRemove or rewrite ONLY the sentences that contain these claims so that they say only what the "
+                           "source says (or delete them). Do not change any other sentence, heading or the ending. Do not add "
+                           "framing, background or new claims."]
+                r_title, r_summ, r_body, r_model = repair_post(topic, title, summ, body, probs, writer_model)
+                if r_body.strip() != body.strip():
+                    title, summ, body, writer_model = r_title, r_summ, r_body, r_model
+                    title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))
+                    page = render(topic, title, summ, body, slug, date_ct, writer_model)
+                    reasons, checker_model, report, words = gate(page, title, summ, body, topic, writer_model)
+                    log("after targeted repair: " + ("PASS" if not reasons else "still failing: " + "; ".join(reasons)[:200]))
+                else:
+                    log("targeted repair did not change the draft; keeping the failure")
         except Exception as e:
             reasons = [f"error: {str(e)[:300]}"]
         if reasons:
