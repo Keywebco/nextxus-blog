@@ -1,5 +1,6 @@
 """Offline tests for the cut-off check and the checker-disagreement repair.
 No network: the checkers and the writer are replaced by fakes."""
+import json
 import os, sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -94,9 +95,9 @@ class Disagreement(unittest.TestCase):
         self.assertFalse(ok)
         self.assertFalse(writer.claim_check.last_detail["disagreement"])
 
-    def test_checker_pool_is_deepseek_and_gemini_only(self):
-        self.assertEqual(writer.required_checkers("gatekeeper:mimo"), ["deepseek", "gemini"])
-        self.assertEqual(writer.required_checkers("gatekeeper:deepseek"), ["gemini"])
+    def test_checker_pool_is_deepseek_gemini_openrouter(self):
+        self.assertEqual(writer.required_checkers("gatekeeper:mimo"), ["deepseek", "gemini", "openrouter"])
+        self.assertEqual(writer.required_checkers("gatekeeper:deepseek"), ["gemini", "openrouter"])
 
     def test_one_pass_and_one_unavailable_fails_closed(self):
         self.fake_checkers({"deepseek": PASS, "gemini": RuntimeError("429")})
@@ -109,10 +110,11 @@ class Disagreement(unittest.TestCase):
         self.assertTrue(ok)
 
     def test_writer_provider_never_checks(self):
-        self.fake_checkers({"gemini": PASS})
-        with self.assertRaises(RuntimeError):  # only one eligible checker is left, so two cannot pass
-            writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:deepseek", need_two_answers=True)
+        self.fake_checkers({"gemini": PASS, "openrouter": PASS})
+        ok, models, _ = writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:deepseek", need_two_answers=True)
+        self.assertTrue(ok)
         self.assertNotIn("deepseek", self.calls)
+        self.assertEqual(models, "gatekeeper:gemini+gatekeeper:openrouter")
 
     def test_default_stops_at_first_fail(self):
         self.fake_checkers({"deepseek": FAIL_ITEMS, "gemini": PASS})
@@ -338,6 +340,71 @@ class CheckerNoise(unittest.TestCase):
         finally:
             writer.fetch, writer.time.sleep = orig, orig_sleep
         self.assertEqual(len(calls), 1)
+
+
+class OpenRouterChecker(unittest.TestCase):
+    def setUp(self):
+        self.topic = {"source_text": "x " * 400, "kind": "library", "id": "t", "label": "L"}
+        self.calls = []
+        self._orig = writer.checker_call_one
+        self.addCleanup(setattr, writer, "checker_call_one", self._orig)
+
+    def fake(self, answers):
+        def f(prov, system, user):
+            self.calls.append(prov)
+            a = answers[prov]
+            if isinstance(a, Exception):
+                raise a
+            return a, f"gatekeeper:{prov}"
+        writer.checker_call_one = f
+
+    def test_deepseek_down_gemini_plus_openrouter_pass(self):
+        self.fake({"deepseek": RuntimeError("deepseek HTTP 402"), "gemini": PASS, "openrouter": PASS})
+        ok, models, _ = writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
+        self.assertTrue(ok)
+        self.assertEqual(models, "gatekeeper:gemini+gatekeeper:openrouter")
+
+    def test_gemini_down_deepseek_plus_openrouter_pass(self):
+        self.fake({"deepseek": PASS, "gemini": RuntimeError("429"), "openrouter": PASS})
+        ok, models, _ = writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
+        self.assertTrue(ok)
+        self.assertEqual(models, "gatekeeper:deepseek+gatekeeper:openrouter")
+
+    def test_two_passes_do_not_call_openrouter(self):
+        self.fake({"deepseek": PASS, "gemini": PASS, "openrouter": PASS})
+        writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
+        self.assertEqual(self.calls, ["deepseek", "gemini"])
+
+    def test_openrouter_fail_blocks_the_post(self):
+        self.fake({"deepseek": RuntimeError("402"), "gemini": PASS, "openrouter": FAIL_ITEMS})
+        ok, _, _ = writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
+        self.assertFalse(ok)
+        self.assertTrue(writer.claim_check.last_detail["disagreement"])
+
+    def test_openrouter_alone_is_not_enough(self):
+        self.fake({"deepseek": RuntimeError("402"), "gemini": RuntimeError("429"), "openrouter": PASS})
+        with self.assertRaises(RuntimeError):
+            writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
+
+    def test_openrouter_never_the_writer_and_never_grok(self):
+        self.assertNotIn("openrouter", writer.required_checkers("gatekeeper:openrouter"))
+        for w in ("gatekeeper:mimo", "gatekeeper:deepseek", "gatekeeper:gemini"):
+            self.assertFalse({"grok", "xai"} & set(writer.required_checkers(w)))
+
+    def test_openrouter_call_uses_one_pinned_post_with_long_timeout(self):
+        calls = []
+        orig, orig_sleep = writer.fetch, writer.time.sleep
+
+        def fake(url, timeout=40, data=None, headers=None, method=None):
+            calls.append((timeout, json.loads(data)["provider"]))
+            return 200, b'{"ok": true, "answer": "VERDICT: PASS\\nUNSUPPORTED:\\n- none", "provider": "openrouter", "sources": []}'
+        writer.fetch, writer.time.sleep = fake, (lambda s: None)
+        try:
+            text, model = writer.checker_call_one("openrouter", "sys", "user")
+        finally:
+            writer.fetch, writer.time.sleep = orig, orig_sleep
+        self.assertEqual(calls, [(250, "openrouter")])
+        self.assertEqual(model, "gatekeeper:openrouter")
 
 
 if __name__ == "__main__":

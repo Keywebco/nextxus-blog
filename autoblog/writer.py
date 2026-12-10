@@ -396,12 +396,13 @@ def writer_provider(writer_model):
 
 
 def required_checkers(writer_model):
-    """Eligible checker providers, best first: DeepSeek, Gemini, never the
+    """Eligible checker providers, best first: DeepSeek, Gemini, OpenRouter (free
+    models only, added 2026-12-10 once the gatekeeper is deployed with it), never the
     writer's own provider and never Grok. (DeepAI was dropped 2026-12-10: its
     text API is retired and the gatekeeper no longer offers it.) claim_check needs TWO of them to
     answer PASS; a provider that is unavailable is skipped for the next one."""
     wprov = writer_provider(writer_model)
-    return [p for p in ("deepseek", "gemini") if p != wprov and p not in BANNED_PROVIDERS]
+    return [p for p in ("deepseek", "gemini", "openrouter") if p != wprov and p not in BANNED_PROVIDERS]
 
 
 def checker_call_one(provider, system, user):
@@ -411,6 +412,9 @@ def checker_call_one(provider, system, user):
             return direct_call(provider, system, user, max_tokens=900, temperature=0.0)
         except Exception as e:
             log(f"direct checker {provider} failed ({str(e)[:80]}); trying gatekeeper {provider}")
+    if provider == "openrouter":
+        # up to three free models behind one call, each allowed 70 s by the gatekeeper
+        return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, backoff=(20, 40), attempts=2, timeout=250)
     return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, backoff=(20, 40))
 
 
@@ -741,7 +745,7 @@ def judge_verdict(text, source):
 def claim_check(topic, title, summary, body, writer_model, need_two_answers=False):
     """Two different non-writer providers must both return a clean PASS.
 
-    Providers are tried in order (DeepSeek, Gemini). A checker that is
+    Providers are tried in order (DeepSeek, Gemini, OpenRouter). A checker that is
     unavailable after its own retries (429, 503, empty reply) is skipped and the
     next provider is tried. Any FAIL ends the check at once, unless
     need_two_answers is set: then the next provider is still asked, so a
