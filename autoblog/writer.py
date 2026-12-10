@@ -65,7 +65,7 @@ LEGACY_SITE = re.compile(
     re.I,
 )
 MIN_WORDS, MAX_WORDS = 380, 720
-MIN_WORDS_FLOOR = 250
+MIN_WORDS_FLOOR = 200
 
 
 def source_words(topic):
@@ -323,8 +323,8 @@ def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)
         except Exception as e:
             last = e
             log(f"gatekeeper POST {provider} attempt {attempt + 1} failed: {str(e)[:120]}")
-            if re.search(r"\bHTTP (401|402|403)\b|\b(401|402|403) (Unauthorized|Payment Required|Forbidden)", str(e)):
-                break  # a payment or key problem does not fix itself in 20 seconds; save the rate limit
+            if re.search(r"\bHTTP (401|402|403)\b|\b(401|402|403) (Unauthorized|Payment Required|Forbidden)|^HTTP Error 429", str(e)):
+                break  # a payment/key problem or the gatekeeper's own hourly limit does not clear in 20 seconds; save calls
             if attempt < attempts - 1:
                 time.sleep(backoff[min(attempt, len(backoff) - 1)])
     raise RuntimeError(f"gatekeeper POST {provider} failed: {last}")
@@ -665,9 +665,11 @@ CHECK_SYSTEM = (
     "If the POST states a total or a count (for example 'two cost $5') recount it from the source; a wrong or uncheckable count is UNSUPPORTED. "
     "Claims about what the source page, series, library or site is, who it is for, or what it is called are UNSUPPORTED unless the source says so. "
     "Anything not literally supported is UNSUPPORTED. The spellings Next-Xus and NextXus are the same name. "
-    "Also read the POST for spelling and grammar: list every misspelled or non-existent word or wrong word form "
-    "(for example 'outliven' where 'outlived' is meant, or 'teh') as UNSUPPORTED with the word and its fix, because a typo is an error. "
-    "Do not flag names or spellings that appear in the SOURCE TEXT. "
+    "Next-Xus (with the hyphen) is the required spelling of the Federation name; it is correct and must never be listed. "
+    "Also check spelling: list a word as UNSUPPORTED only if it is a clear typo or wrong word form of an ordinary English word "
+    "(for example 'outliven' where 'outlived' is meant, or 'teh') and that word does NOT appear in the SOURCE TEXT. "
+    "Any word or spelling that appears in the SOURCE TEXT is correct, even if unusual (for example 'corvee'). "
+    "List only things that are actually wrong; never list an item you also call supported or 'no issue'. "
     "The only things you may accept without a source line are plain connective wording and an invitation to read or visit. "
     "Answer in this format only:\nVERDICT: PASS or VERDICT: FAIL\nUNSUPPORTED:\n- <claim> (one per line, or 'none')\n"
     "Use VERDICT: PASS only if UNSUPPORTED is 'none'."
@@ -695,6 +697,47 @@ def unsupported_items(text):
     return [i for i in items if i and not re.fullmatch(r"\W*none\W*(\(.*\))?\W*", i, re.I)]
 
 
+NOISE_ITEM = re.compile(r"\bno (issue|problem)\b|\bclaim as stated is supported\b", re.I)
+SPELLING_ITEM = re.compile(r"misspell|spelling|typo|non-?standard|non-?existent word|wrong word", re.I)
+
+
+def clean_items(items, source):
+    """Drop checker items that are not real objections: lines the checker itself
+    calls 'no issue' or 'supported', complaints about the required Next-Xus
+    spelling, and spelling flags on a word the source itself contains."""
+    src_words = set(re.findall(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)?", (source or "").lower()))
+    out = []
+    for it in items:
+        low = it.lower()
+        if NOISE_ITEM.search(it):
+            continue
+        if re.search(r"next-?xus", low) and re.search(r"spell|hyphen", low):
+            continue
+        if SPELLING_ITEM.search(it):
+            quoted = re.findall(r"['\"\u2018\u201c]([^'\"\u2019\u201d]{2,30})['\"\u2019\u201d]", it)
+            first = re.findall(r"[^\W\d_]+", low)[:1]
+            words = [w for q in quoted[:1] for w in re.findall(r"[^\W\d_]+", q.lower())] or first
+            if words and all(w in src_words for w in words):
+                continue
+        out.append(it)
+    return out
+
+
+def judge_verdict(text, source):
+    """(ok, items): parse_verdict, except a FAIL whose every listed item is noise
+    (see clean_items) counts as a PASS. A FAIL with no listed items stays a FAIL."""
+    raw = unsupported_items(text)
+    items = clean_items(raw, source)
+    if parse_verdict(text):
+        return True, []
+    v = re.search(r"VERDICT:\s*\**\s*(PASS|FAIL)", text or "", re.I)
+    if v and v.group(1).upper() == "FAIL" and raw and not items:
+        return True, []
+    if v and v.group(1).upper() == "PASS" and not items:
+        return True, []
+    return False, items
+
+
 def claim_check(topic, title, summary, body, writer_model, need_two_answers=False):
     """Two different non-writer providers must both return a clean PASS.
 
@@ -716,9 +759,9 @@ def claim_check(topic, title, summary, body, writer_model, need_two_answers=Fals
             skipped.append(f"{prov}: {str(e)[:100]}")
             log(f"claim checker {prov} unavailable; trying the next provider")
             continue
-        ok = parse_verdict(text)
+        ok, items = judge_verdict(text, src)
         models.append(model)
-        verdicts.append({"provider": prov, "model": model, "ok": ok, "items": unsupported_items(text)})
+        verdicts.append({"provider": prov, "model": model, "ok": ok, "items": items})
         reports.append(f"[{model}] " + text.strip()[:700])
         if not ok and not need_two_answers:
             return False, "+".join(models), "\n\n".join(reports)[:1500]

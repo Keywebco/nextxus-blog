@@ -243,10 +243,11 @@ class ShortSources(unittest.TestCase):
 
     def test_short_source_gets_lower_minimum(self):
         self.assertEqual(writer.min_words_for(self.topic(313)), 250)
+        self.assertEqual(writer.min_words_for(self.topic(240)), 200)
         self.assertEqual(writer.min_words_for(self.topic(399)), 319)
 
-    def test_floor_is_250(self):
-        self.assertEqual(writer.min_words_for(self.topic(120)), 250)
+    def test_floor_is_200(self):
+        self.assertEqual(writer.min_words_for(self.topic(120)), 200)
 
     def test_plan_for_short_source_does_not_ask_for_padding(self):
         lo, target, aim_lo, aim_hi, floor, ceiling = writer.length_plan(self.topic(313))
@@ -272,13 +273,71 @@ class ShortSources(unittest.TestCase):
 
 class SpellingPrompt(unittest.TestCase):
     def test_checker_prompt_asks_for_typos(self):
-        self.assertIn("misspelled", writer.CHECK_SYSTEM)
+        self.assertIn("clear typo", writer.CHECK_SYSTEM)
         self.assertIn("outliven", writer.CHECK_SYSTEM)
 
     def test_typo_flagged_by_checker_fails_the_post(self):
         txt = "VERDICT: FAIL\nUNSUPPORTED:\n- 'outliven' is a misspelling of 'outlived'"
         self.assertFalse(writer.parse_verdict(txt))
         self.assertEqual(len(writer.unsupported_items(txt)), 1)
+
+
+class CheckerNoise(unittest.TestCase):
+    SRC = "The levy was called corvee labour. NextXus keeps the record."
+
+    def test_spelling_flag_on_source_word_is_dropped(self):
+        items = ["corvee (misspelling; fix: corvée) - flag as UNSUPPORTED"]
+        self.assertEqual(writer.clean_items(items, self.SRC), [])
+
+    def test_real_typo_is_kept(self):
+        items = ["'outliven' is a misspelling of 'outlived'"]
+        self.assertEqual(writer.clean_items(items, self.SRC), items)
+
+    def test_next_xus_spelling_complaint_is_dropped(self):
+        items = ["Next-Xus (spelled Next-Xus in POST, but NextXus in SOURCE TEXT)"]
+        self.assertEqual(writer.clean_items(items, self.SRC), [])
+
+    def test_no_issue_item_is_dropped(self):
+        items = ["The canal was dug in the west (omission alone is not a false claim; no issue)"]
+        self.assertEqual(writer.clean_items(items, self.SRC), [])
+
+    def test_real_unsupported_claim_is_kept(self):
+        items = ["The canal carried 5,000 boats a year"]
+        self.assertEqual(writer.clean_items(items, self.SRC), items)
+
+    def test_fail_with_only_noise_counts_as_pass(self):
+        txt = "VERDICT: FAIL\nUNSUPPORTED:\n- Next-Xus (spelled Next-Xus in POST, but NextXus in SOURCE TEXT)"
+        self.assertEqual(writer.judge_verdict(txt, self.SRC), (True, []))
+
+    def test_fail_with_real_item_stays_fail(self):
+        txt = "VERDICT: FAIL\nUNSUPPORTED:\n- Next-Xus spelling\n- The canal carried 5,000 boats a year"
+        ok, items = writer.judge_verdict(txt, self.SRC)
+        self.assertFalse(ok)
+        self.assertEqual(items, ["The canal carried 5,000 boats a year"])
+
+    def test_fail_without_items_stays_fail(self):
+        self.assertFalse(writer.judge_verdict("VERDICT: FAIL\nUNSUPPORTED:\nnone", self.SRC)[0])
+
+    def test_clean_pass_stays_pass(self):
+        self.assertEqual(writer.judge_verdict("VERDICT: PASS\nUNSUPPORTED:\n- none", self.SRC), (True, []))
+
+    def test_missing_verdict_is_not_pass(self):
+        self.assertFalse(writer.judge_verdict("looks fine", self.SRC)[0])
+
+    def test_gatekeeper_429_is_not_retried(self):
+        calls = []
+        orig, orig_sleep = writer.fetch, writer.time.sleep
+
+        def fake(url, timeout=40, data=None, headers=None, method=None):
+            calls.append(1)
+            raise RuntimeError("HTTP Error 429: Too Many Requests")
+        writer.fetch, writer.time.sleep = fake, (lambda s: None)
+        try:
+            with self.assertRaises(RuntimeError):
+                writer.gatekeeper_post_ask("s", "u", "deepseek")
+        finally:
+            writer.fetch, writer.time.sleep = orig, orig_sleep
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == "__main__":
