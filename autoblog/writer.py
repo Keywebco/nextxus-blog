@@ -359,9 +359,9 @@ def checker_call(system, user, writer_model):
             break
     if wprov == "gemini":
         # Writer already used Gemini; check with another non-Grok provider.
-        order = ["deepai"]
+        order = ["deepseek"]
     else:
-        order = ["gemini", "deepai"]
+        order = ["gemini", "deepseek"]
     errors = []
     for provider in order:
         if provider == wprov or provider in BANNED_PROVIDERS:
