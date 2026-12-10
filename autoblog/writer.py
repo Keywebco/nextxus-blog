@@ -12,8 +12,8 @@ The writer and the claim checker must be DIFFERENT providers.
   - Checkers: TWO different providers, neither the writer's own, must both
              return a clean PASS (no unsupported claim listed). Default:
              gatekeeper POST /ask pinned to DeepSeek and to Gemini
-             (raw=true, no vault text). If the writer is one of them, DeepAI
-             takes its place. Any FAIL, or a checker that does not answer,
+             (raw=true, no vault text). DeepAI is not used (its text API is
+             retired). Any FAIL, or a checker that does not answer,
              fails the gate closed and nothing is published. Optional
              GEMINI_API_KEY / DEEPSEEK_API_KEY repo secrets are used directly
              for that provider. Never Grok.
@@ -65,6 +65,27 @@ LEGACY_SITE = re.compile(
     re.I,
 )
 MIN_WORDS, MAX_WORDS = 380, 720
+MIN_WORDS_FLOOR = 250
+
+
+def source_words(topic):
+    return len(re.findall(r"\b\w+\b", topic["source_text"][:SRC_WRITER_CAP]))
+
+
+def min_words_for(topic):
+    """Minimum post length. Normally 380; a short source gets a shorter minimum
+    (80% of the source's word count, never below 250) so the writer is not
+    pushed to pad a short entry with filler."""
+    return min(MIN_WORDS, max(MIN_WORDS_FLOOR, int(source_words(topic) * 0.8)))
+
+
+def length_plan(topic):
+    """(minimum for the gate, target, aim_low, aim_high, writer_floor, ceiling)."""
+    lo = min_words_for(topic)
+    if lo >= MIN_WORDS:
+        return lo, 550, 500, 650, 420, 700
+    target = max(lo + 30, min(550, (source_words(topic) // 10) * 10))
+    return lo, target, lo + 20, target + 60, lo + 20, 700
 
 
 def log(msg):
@@ -302,13 +323,15 @@ def gatekeeper_post_ask(system, user, provider, max_tokens=900, backoff=(12, 12)
         except Exception as e:
             last = e
             log(f"gatekeeper POST {provider} attempt {attempt + 1} failed: {str(e)[:120]}")
+            if re.search(r"\bHTTP (401|402|403)\b|\b(401|402|403) (Unauthorized|Payment Required|Forbidden)", str(e)):
+                break  # a payment or key problem does not fix itself in 20 seconds; save the rate limit
             if attempt < attempts - 1:
                 time.sleep(backoff[min(attempt, len(backoff) - 1)])
     raise RuntimeError(f"gatekeeper POST {provider} failed: {last}")
 
 
 def gatekeeper_call(prompt):
-    """Gatekeeper /ask (MiMo -> DeepSeek -> Gemini -> DeepAI, no Grok).
+    """Gatekeeper /ask (MiMo -> DeepSeek -> Gemini, no Grok).
     Words are joined with U+2060 so the gatekeeper's vault search matches
     nothing: no private-vault text is ever mixed into a public post."""
     # Every whitespace run becomes U+2060 (word joiner); line breaks become a
@@ -373,11 +396,12 @@ def writer_provider(writer_model):
 
 
 def required_checkers(writer_model):
-    """Eligible checker providers, best first: DeepSeek, Gemini, DeepAI, never
-    the writer's own provider and never Grok. claim_check needs TWO of them to
+    """Eligible checker providers, best first: DeepSeek, Gemini, never the
+    writer's own provider and never Grok. (DeepAI was dropped 2026-12-10: its
+    text API is retired and the gatekeeper no longer offers it.) claim_check needs TWO of them to
     answer PASS; a provider that is unavailable is skipped for the next one."""
     wprov = writer_provider(writer_model)
-    return [p for p in ("deepseek", "gemini", "deepai") if p != wprov and p not in BANNED_PROVIDERS]
+    return [p for p in ("deepseek", "gemini") if p != wprov and p not in BANNED_PROVIDERS]
 
 
 def checker_call_one(provider, system, user):
@@ -387,12 +411,6 @@ def checker_call_one(provider, system, user):
             return direct_call(provider, system, user, max_tokens=900, temperature=0.0)
         except Exception as e:
             log(f"direct checker {provider} failed ({str(e)[:80]}); trying gatekeeper {provider}")
-    if provider == "deepai":
-        # DeepAI's text API (api.deepai.org/api/text-generator, the endpoint the
-        # gatekeeper calls) was removed by DeepAI around 2023, so this provider
-        # usually answers with an empty error or a timeout. One short attempt,
-        # so a dead DeepAI costs about a minute, not ten.
-        return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, attempts=1, timeout=75)
     return gatekeeper_post_ask(system, user, provider, max_tokens=CHECKER_MAX_TOKENS, backoff=(20, 40))
 
 
@@ -457,13 +475,14 @@ def write_post(topic):
                   "do not say what series, library or site it belongs to, and give no prices, counts or numbers that are "
                   "not written in the source. Do not make statements about what is NOT on the page or what the reader will "
                   "feel or find. A short closing that restates one point from the source is fine.")
+    plan = length_plan(topic)
     user = (f"TOPIC: {topic['label']}\n{kind_note}\n"
             "Work in two steps. STEP 1: under the label FACTS:, list 6 to 10 key facts copied or closely paraphrased "
             "from the SOURCE TEXT, one per line starting with '- '. STEP 2: write the post using ONLY those facts and "
             "wording from the source; every sentence must trace back to a listed fact. "
-            "Write about 550 words. Aim for 500 to 650 words. Do not write fewer than 420 words, "
-            "and do not write more than 700 words. Develop each fact in plain sentences "
-            "instead of stopping early. Output EXACTLY this format:\n"
+            f"Write about {plan[1]} words. Aim for {plan[2]} to {plan[3]} words. Do not write fewer than {plan[4]} words, "
+            f"and do not write more than {plan[5]} words. Develop each fact in plain sentences "
+            "instead of stopping early, but never add filler: if the source is short, a shorter post is right. Output EXACTLY this format:\n"
             "FACTS:\n- <fact>\n- <fact>\nTITLE: <title under 80 characters>\nSUMMARY: <one sentence under 200 characters>\nBODY:\n<paragraphs, optional ## headings>\n\n"
             f"SOURCE TEXT:\n{src}")
     text, model = writer_call(WRITER_SYSTEM, user)
@@ -506,16 +525,17 @@ def word_count(body):
 
 
 def expand_post(topic, title, summary, body, writer_model):
-    """One expansion pass when the draft is under the 380-word minimum.
+    """One expansion pass when the draft is under the minimum (380 words, less for a short source; see min_words_for).
 
     Uses the same writer provider. Does not invent facts: the prompt says
     to add only material that is in the source.
     """
     src = topic["source_text"][:SRC_WRITER_CAP]
+    plan = length_plan(topic)
     user = (
         f"TOPIC: {topic['label']}\n"
-        f"The draft below is {word_count(body)} words. Expand it to about 550 words "
-        "(at least 420, no more than 700). Keep the same title and summary. "
+        f"The draft below is {word_count(body)} words. Expand it to about {plan[1]} words "
+        f"(at least {plan[4]}, no more than {plan[5]}). Keep the same title and summary. "
         "Add detail only from the SOURCE TEXT. Do not invent numbers, dates, names, quotes or features. "
         "Do not describe or introduce the source itself, and do not add counts or prices that are not written in it. "
         "No reflection, lessons, morals or commentary on meaning. "
@@ -645,6 +665,9 @@ CHECK_SYSTEM = (
     "If the POST states a total or a count (for example 'two cost $5') recount it from the source; a wrong or uncheckable count is UNSUPPORTED. "
     "Claims about what the source page, series, library or site is, who it is for, or what it is called are UNSUPPORTED unless the source says so. "
     "Anything not literally supported is UNSUPPORTED. The spellings Next-Xus and NextXus are the same name. "
+    "Also read the POST for spelling and grammar: list every misspelled or non-existent word or wrong word form "
+    "(for example 'outliven' where 'outlived' is meant, or 'teh') as UNSUPPORTED with the word and its fix, because a typo is an error. "
+    "Do not flag names or spellings that appear in the SOURCE TEXT. "
     "The only things you may accept without a source line are plain connective wording and an invitation to read or visit. "
     "Answer in this format only:\nVERDICT: PASS or VERDICT: FAIL\nUNSUPPORTED:\n- <claim> (one per line, or 'none')\n"
     "Use VERDICT: PASS only if UNSUPPORTED is 'none'."
@@ -675,7 +698,7 @@ def unsupported_items(text):
 def claim_check(topic, title, summary, body, writer_model, need_two_answers=False):
     """Two different non-writer providers must both return a clean PASS.
 
-    Providers are tried in order (DeepSeek, Gemini, DeepAI). A checker that is
+    Providers are tried in order (DeepSeek, Gemini). A checker that is
     unavailable after its own retries (429, 503, empty reply) is skipped and the
     next provider is tried. Any FAIL ends the check at once, unless
     need_two_answers is set: then the next provider is still asked, so a
@@ -844,8 +867,9 @@ def links_in(page):
 def gate(page_html, title, summary, body, topic, writer_model):
     reasons = []
     words = len(re.findall(r"\b\w+\b", body))
-    if not (MIN_WORDS <= words <= MAX_WORDS):
-        reasons.append(f"length {words} words, outside {MIN_WORDS}-{MAX_WORDS}")
+    min_w = min_words_for(topic)
+    if not (min_w <= words <= MAX_WORDS):
+        reasons.append(f"length {words} words, outside {min_w}-{MAX_WORDS}")
     if not (10 <= len(title) <= 90):
         reasons.append(f"title length {len(title)}")
     if re.search(r"\bDRAFT\b", page_html) or re.search(r"noindex", page_html, re.I):
@@ -1063,7 +1087,7 @@ def main():
                 kind = "pages" if kind == "library" else "library"
                 continue
             title, summ, body, writer_model = write_post(topic)
-            if word_count(body) < MIN_WORDS:
+            if word_count(body) < min_words_for(topic):
                 title, summ, body, writer_model = expand_post(topic, title, summ, body, writer_model)
             src_all = topic["source_text"]
             title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))

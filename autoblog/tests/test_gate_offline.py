@@ -10,6 +10,17 @@ FAIL_ITEMS = "VERDICT: FAIL\nUNSUPPORTED:\n- The roots of the clash lay in the a
 FAIL_NONE = "VERDICT: FAIL\nUNSUPPORTED:\n- none"
 
 
+
+def stub_claim_check(testcase):
+    """gate() calls the live checkers; offline tests must never touch the network."""
+    orig = writer.claim_check
+    def fake(*a, **k):
+        return True, "gatekeeper:stub", "VERDICT: PASS"
+    fake.last_detail = {}
+    writer.claim_check = fake
+    testcase.addCleanup(setattr, writer, "claim_check", orig)
+
+
 class CutOff(unittest.TestCase):
     def test_heading_then_complete_paragraph_single_newline(self):
         self.assertTrue(writer.ends_cleanly("## A closing note on the sector pages\nThe sector pages describe the design."))
@@ -41,6 +52,8 @@ class Disagreement(unittest.TestCase):
     def setUp(self):
         self.topic = {"source_text": "x " * 400, "kind": "library", "id": "t", "label": "L"}
         self.calls = []
+        self._orig_checker = writer.checker_call_one
+        self.addCleanup(setattr, writer, "checker_call_one", self._orig_checker)
 
     def fake_checkers(self, answers):
         def f(prov, system, user):
@@ -76,16 +89,19 @@ class Disagreement(unittest.TestCase):
         self.assertFalse(writer.claim_check.last_detail["disagreement"])
 
     def test_fail_plus_unavailable_not_disagreement_and_closed(self):
-        self.fake_checkers({"deepseek": FAIL_ITEMS, "gemini": RuntimeError("429"), "deepai": RuntimeError("503")})
+        self.fake_checkers({"deepseek": FAIL_ITEMS, "gemini": RuntimeError("429")})
         ok, _, _ = writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
         self.assertFalse(ok)
         self.assertFalse(writer.claim_check.last_detail["disagreement"])
 
-    def test_deepai_stands_in_when_gemini_unavailable(self):
-        self.fake_checkers({"deepseek": PASS, "gemini": RuntimeError("429"), "deepai": PASS})
-        ok, models, _ = writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
-        self.assertTrue(ok)
-        self.assertEqual(models, "gatekeeper:deepseek+gatekeeper:deepai")
+    def test_checker_pool_is_deepseek_and_gemini_only(self):
+        self.assertEqual(writer.required_checkers("gatekeeper:mimo"), ["deepseek", "gemini"])
+        self.assertEqual(writer.required_checkers("gatekeeper:deepseek"), ["gemini"])
+
+    def test_one_pass_and_one_unavailable_fails_closed(self):
+        self.fake_checkers({"deepseek": PASS, "gemini": RuntimeError("429")})
+        with self.assertRaises(RuntimeError):
+            writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:mimo", need_two_answers=True)
 
     def test_two_passes(self):
         self.fake_checkers({"deepseek": PASS, "gemini": PASS})
@@ -93,9 +109,9 @@ class Disagreement(unittest.TestCase):
         self.assertTrue(ok)
 
     def test_writer_provider_never_checks(self):
-        self.fake_checkers({"gemini": PASS, "deepai": PASS})
-        ok, _, _ = writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:deepseek", need_two_answers=True)
-        self.assertTrue(ok)
+        self.fake_checkers({"gemini": PASS})
+        with self.assertRaises(RuntimeError):  # only one eligible checker is left, so two cannot pass
+            writer.claim_check(self.topic, "t", "s", "b", "gatekeeper:deepseek", need_two_answers=True)
         self.assertNotIn("deepseek", self.calls)
 
     def test_default_stops_at_first_fail(self):
@@ -139,6 +155,7 @@ class Moralizing(unittest.TestCase):
         self.assertTrue(any("moralising" in p for p in probs))
 
     def test_gate_reason_present(self):
+        stub_claim_check(self)
         topic = {"source_text": self.SRC, "kind": "library", "id": "t", "label": "L"}
         body = ("Cromwell won at Dunbar. " * 40) + "This is a plain lesson."
         # gate() needs a rendered page; only the moralising reason is under test here
@@ -171,21 +188,33 @@ class Facts(unittest.TestCase):
         self.assertEqual(writer.facts_grounded(["Napoleon conquered Russia quickly"], src), 0)
 
 
-class DeepAI(unittest.TestCase):
-    def test_deepai_is_one_short_attempt(self):
+class Retries(unittest.TestCase):
+    def _run(self, provider, reply):
         calls = []
-        orig = writer.fetch
+        orig, orig_sleep = writer.fetch, writer.time.sleep
 
         def fake(url, timeout=40, data=None, headers=None, method=None):
             calls.append(timeout)
-            return 200, b'{"ok": false, "answer": "(LLM query failed: )"}'
+            return 200, reply
         writer.fetch = fake
+        writer.time.sleep = lambda s: None
         try:
             with self.assertRaises(RuntimeError):
-                writer.checker_call_one("deepai", "sys", "user")
+                writer.checker_call_one(provider, "sys", "user")
         finally:
-            writer.fetch = orig
-        self.assertEqual(calls, [75])
+            writer.fetch, writer.time.sleep = orig, orig_sleep
+        return calls
+
+    def test_payment_required_is_not_retried(self):
+        calls = self._run("deepseek", b'{"ok": false, "answer": "(LLM query failed: deepseek HTTP 402 Payment Required)"}')
+        self.assertEqual(calls, [200])
+
+    def test_old_gatekeeper_402_text_is_not_retried(self):
+        calls = self._run("deepseek", b'{"ok": false, "answer": "(LLM query failed: Client error \'402 Payment Required\' for url x)"}')
+        self.assertEqual(calls, [200])
+
+    def test_auth_error_is_not_retried(self):
+        self.assertEqual(self._run("gemini", b'{"ok": false, "answer": "(LLM query failed: gemini HTTP 403 Forbidden)"}'), [200])
 
     def test_other_providers_still_retry(self):
         calls = []
@@ -193,7 +222,7 @@ class DeepAI(unittest.TestCase):
 
         def fake(url, timeout=40, data=None, headers=None, method=None):
             calls.append(timeout)
-            return 200, b'{"ok": false, "answer": "x"}'
+            return 200, b'{"ok": false, "answer": "(LLM query failed: gemini HTTP 503)"}'
         writer.fetch = fake
         writer.time.sleep = lambda s: None
         try:
@@ -202,6 +231,54 @@ class DeepAI(unittest.TestCase):
         finally:
             writer.fetch, writer.time.sleep = orig, orig_sleep
         self.assertEqual(calls, [200, 200, 200])
+
+
+class ShortSources(unittest.TestCase):
+    def topic(self, n):
+        return {"source_text": " ".join(["word"] * n), "kind": "library", "label": "L", "id": "t"}
+
+    def test_long_source_keeps_380(self):
+        self.assertEqual(writer.min_words_for(self.topic(2000)), 380)
+        self.assertEqual(writer.length_plan(self.topic(2000)), (380, 550, 500, 650, 420, 700))
+
+    def test_short_source_gets_lower_minimum(self):
+        self.assertEqual(writer.min_words_for(self.topic(313)), 250)
+        self.assertEqual(writer.min_words_for(self.topic(399)), 319)
+
+    def test_floor_is_250(self):
+        self.assertEqual(writer.min_words_for(self.topic(120)), 250)
+
+    def test_plan_for_short_source_does_not_ask_for_padding(self):
+        lo, target, aim_lo, aim_hi, floor, ceiling = writer.length_plan(self.topic(313))
+        self.assertEqual(lo, 250)
+        self.assertLessEqual(target, 330)
+        self.assertGreaterEqual(target, lo + 30)
+        self.assertLess(target, 380)
+
+    def test_gate_accepts_short_post_for_short_source(self):
+        stub_claim_check(self)
+        t = self.topic(313)
+        reasons, *_ = writer.gate('<meta content="index,follow"/>', "A title long enough", "s", "Word. " * 300, t, "gatekeeper:mimo")
+        self.assertFalse(any(r.startswith("length") for r in reasons))
+        reasons, *_ = writer.gate('<meta content="index,follow"/>', "A title long enough", "s", "Word. " * 200, t, "gatekeeper:mimo")
+        self.assertTrue(any(r.startswith("length 200 words, outside 250") for r in reasons))
+
+    def test_gate_still_requires_380_for_long_source(self):
+        stub_claim_check(self)
+        t = self.topic(2000)
+        reasons, *_ = writer.gate('<meta content="index,follow"/>', "A title long enough", "s", "Word. " * 300, t, "gatekeeper:mimo")
+        self.assertTrue(any(r.startswith("length 300 words, outside 380") for r in reasons))
+
+
+class SpellingPrompt(unittest.TestCase):
+    def test_checker_prompt_asks_for_typos(self):
+        self.assertIn("misspelled", writer.CHECK_SYSTEM)
+        self.assertIn("outliven", writer.CHECK_SYSTEM)
+
+    def test_typo_flagged_by_checker_fails_the_post(self):
+        txt = "VERDICT: FAIL\nUNSUPPORTED:\n- 'outliven' is a misspelling of 'outlived'"
+        self.assertFalse(writer.parse_verdict(txt))
+        self.assertEqual(len(writer.unsupported_items(txt)), 1)
 
 
 if __name__ == "__main__":
