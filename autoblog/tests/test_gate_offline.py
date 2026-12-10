@@ -457,5 +457,49 @@ class Pinning(unittest.TestCase):
         self.assertTrue(seen[0].startswith(writer.GATEKEEPER.rstrip("/") + "/ask?difficulty=hard&q="))
 
 
+LIB_1237_SOURCE = (
+    "In two oh nine BCE, Modu, son of the Xiongnu ruler Touman, seized power by killing his father. "
+    "In two hundred BCE he trapped the Han founder Liu Bang at Baideng."
+)
+
+
+class SpelledNumbers(unittest.TestCase):
+    """Spelled-out numbers and years in the source match their digit forms in the draft."""
+
+    def test_lib_1237_dates_are_supported(self):
+        draft = "In 209 BCE, Modu seized power. In 200 BCE he trapped Liu Bang at Baideng."
+        self.assertEqual(writer.numbers_unsupported(draft, LIB_1237_SOURCE, "2026-12-10"), [])
+
+    def test_wrong_date_is_still_flagged(self):
+        self.assertEqual(writer.numbers_unsupported("In 208 BCE.", LIB_1237_SOURCE, "2026-12-10"), ["208"])
+
+    def test_spelled_readings(self):
+        cases = {
+            "two hundred BCE": {"200"},
+            "two oh nine BCE": {"209"},
+            "two hundred and nine": {"209"},
+            "nineteen forty-five": {"1945"},
+            "twenty two books": {"22"},
+            "four hundred thirteen CE": {"413"},
+        }
+        for text, want in cases.items():
+            self.assertEqual(writer.spelled_numbers(text), want, text)
+
+    def test_spelled_draft_number_matches_digit_source(self):
+        self.assertEqual(writer.numbers_unsupported("It lasted two hundred years.", "It lasted 200 years.", "2026-12-10"), [])
+
+    def test_one_in_prose_is_not_a_number(self):
+        self.assertEqual(writer.numbers_unsupported("No one doubted it.", "The people agreed.", "2026-12-10"), [])
+
+
+class FooterHyphen(unittest.TestCase):
+    def test_new_posts_link_back_to_the_next_xus_blog(self):
+        topic = {"id": "lib-1", "kind": "library", "url": "https://next-xus.org/library/#1",
+                 "label": "x", "source_title": "x"}
+        page = writer.render(topic, "T", "S", "Body text.", "t", "2026-12-10", "gatekeeper:mimo")
+        self.assertIn("Back to the Next-Xus Blog", page)
+        self.assertNotIn("Back to the NextXus Blog", page)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
