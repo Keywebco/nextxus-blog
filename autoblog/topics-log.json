@@ -13,6 +13,13 @@
    "date": "2026-12-11",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-0687",
+   "slug": "2026-12-11-star-clocks-of-ancient-egypt",
+   "date": "2026-12-11",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }

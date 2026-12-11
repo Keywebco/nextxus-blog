@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-11-a-look-at-the-federation-tools-suite",
- "title": "A look at the Federation tools suite",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-11-a-look-at-the-federation-tools-suite.html",
- "topic": "page-tools-suite",
- "source": "https://next-xus.net/tools-suite/",
+ "slug": "2026-12-11-star-clocks-of-ancient-egypt",
+ "title": "Star Clocks of Ancient Egypt",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-11-star-clocks-of-ancient-egypt.html",
+ "topic": "lib-0687",
+ "source": "https://next-xus.org/library/#0687",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 632,
- "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\nnone"
+ "words": 260,
+ "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
