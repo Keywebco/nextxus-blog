@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Thu, 10 Dec 2026 14:31:49 +0000</lastBuildDate>
+  <lastBuildDate>Fri, 11 Dec 2026 06:50:35 +0000</lastBuildDate>
+  <item>
+    <title>A look at the Federation tools suite</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-11-a-look-at-the-federation-tools-suite.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-11-a-look-at-the-federation-tools-suite.html</guid>
+    <pubDate>Fri, 11 Dec 2026 06:50:35 +0000</pubDate>
+    <description>The tools suite brings AI Chat, Story Generator, Math Helper, Voice Chat and Photo Tools together on one page, each with honest labels and results you can hear, dictate or download.</description>
+  </item>
   <item>
     <title>Modu and the Rise of the Chanyu</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-10-modu-and-the-rise-of-the-chanyu.html</link>

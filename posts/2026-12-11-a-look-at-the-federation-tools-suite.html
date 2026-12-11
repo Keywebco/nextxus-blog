@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<title>A look at the Federation tools suite — NextXus Blog</title>
+<meta name="description" content="The tools suite brings AI Chat, Story Generator, Math Helper, Voice Chat and Photo Tools together on one page, each with honest labels and results you can hear, dictate or download."/>
+<meta name="robots" content="index,follow"/>
+<link rel="canonical" href="https://next-xus.net/nextxus-blog/posts/2026-12-11-a-look-at-the-federation-tools-suite.html"/>
+<meta property="og:title" content="A look at the Federation tools suite — NextXus Blog"/>
+<meta property="og:description" content="The tools suite brings AI Chat, Story Generator, Math Helper, Voice Chat and Photo Tools together on one page, each with honest labels and results you can hear, dictate or download."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://next-xus.net/nextxus-blog/posts/2026-12-11-a-look-at-the-federation-tools-suite.html"/>
+<style>
+:root{--bg:#0a0a0a;--panel:#111614;--line:rgba(0,255,136,.22);--text:#e0e0e0;--dim:#a8b3ad;--green:#00ff88;--cyan:#00d4ff}
+*{box-sizing:border-box}
+html{font-size:112.5%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.65;
+background-image:radial-gradient(circle at 15% 0%,rgba(0,255,136,.07),transparent 45%),radial-gradient(circle at 85% 100%,rgba(0,212,255,.07),transparent 45%);background-attachment:fixed}
+a{color:var(--cyan)}
+a:hover,a:focus{color:var(--green)}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:var(--green);color:#000;padding:8px 14px;z-index:2000}
+.nx-universal-nav{background:#000;border-bottom:2px solid var(--green);position:sticky;top:0;z-index:1000;width:100%;box-shadow:0 0 18px rgba(0,255,136,.18)}
+.nx-nav-inner{display:flex;align-items:center;gap:10px;padding:10px 20px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+.nx-nav-brand{color:var(--green);font-family:'Courier New',monospace;font-size:1rem;font-weight:700;letter-spacing:.15em;text-decoration:none;white-space:nowrap}
+.nx-nav-brand:hover{color:#fff}
+.nx-nav-links{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:center}
+.nx-nav-links a,.nx-nav-contact{color:rgba(0,255,136,.85);font-family:'Courier New',monospace;font-size:.8rem;letter-spacing:.05em;text-decoration:none;padding:4px 10px;border:1px solid var(--line);border-radius:3px;transition:all .2s;white-space:nowrap}
+.nx-nav-links a:hover,.nx-nav-links a:focus,.nx-nav-contact:hover,.nx-nav-contact:focus{color:#000;background:var(--green);border-color:var(--green)}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 40px}
+.hero{padding:36px 0 22px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.eyebrow{font-family:'Courier New',monospace;color:var(--cyan);letter-spacing:.2em;text-transform:uppercase;font-size:.85rem;margin:0 0 8px}
+h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.15;margin:0 0 14px;color:#fff;animation:glow 4s ease-in-out infinite}
+h2{font-size:1.6rem;color:var(--green);margin:40px 0 12px;border-left:4px solid var(--cyan);padding-left:12px}
+h3{font-size:1.2rem;color:#fff;margin:0 0 6px}
+.lead{font-size:1.2rem;color:var(--text);max-width:820px}
+p{max-width:860px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:0;list-style:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);border-color:var(--green);box-shadow:0 0 22px rgba(0,255,136,.15)}
+.card p{margin:6px 0 0;color:var(--dim)}
+.card a.go{display:inline-block;margin-top:10px;font-weight:600}
+.meta{font-family:'Courier New',monospace;color:var(--cyan);font-size:.85rem}
+.tag{display:inline-block;font-family:'Courier New',monospace;font-size:.75rem;padding:2px 8px;border:1px solid var(--cyan);color:var(--cyan);border-radius:999px;margin-right:6px}
+.tag.done{border-color:var(--green);color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:12px 0;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#0d1f17;color:var(--green);font-family:'Courier New',monospace}
+code,pre{font-family:'Courier New',monospace;color:#c8ffe6}
+pre{background:#050806;border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font-size:.85rem}
+.cta{margin:36px 0;padding:24px;border:2px solid var(--green);border-radius:12px;background:linear-gradient(135deg,rgba(0,255,136,.08),rgba(0,212,255,.06));animation:pulse 5s ease-in-out infinite}
+.btn{display:inline-block;background:var(--green);color:#000;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:6px;margin:8px 10px 0 0}
+.btn:hover,.btn:focus{background:var(--cyan);color:#000}
+.btn.alt{background:transparent;color:var(--cyan);border:1px solid var(--cyan)}
+ol.steps li,ul.list li{margin:8px 0}
+blockquote{border-left:4px solid var(--green);margin:16px 0;padding:8px 16px;color:#fff;font-size:1.15rem;background:var(--panel)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 20px;background:#000}
+footer .inner{max-width:1100px;margin:0 auto}
+footer ul{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0;margin:10px 0}
+footer small{color:var(--dim)}
+@keyframes glow{0%,100%{text-shadow:0 0 8px rgba(0,255,136,.35)}50%{text-shadow:0 0 22px rgba(0,255,136,.75),0 0 40px rgba(0,212,255,.35)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(0,255,136,0)}50%{box-shadow:0 0 26px rgba(0,255,136,.25)}}
+@media (max-width:600px){.nx-nav-inner{padding:8px 12px}.nx-nav-links a{font-size:.72rem;padding:3px 7px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+.video{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:10px;border:1px solid var(--line);margin:18px 0}
+.video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
+.post-meta{font-family:'Courier New',monospace;color:var(--cyan);font-size:.9rem}
+.post-nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:36px 0 0;border-top:1px solid var(--line);padding-top:18px}
+blockquote.directive{border-left:4px solid var(--cyan)}
+ul.directives li,ol.directives li{margin:8px 0}
+pre{background:#050806;border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap}
+.series{font-family:'Courier New',monospace;color:var(--cyan);font-size:.85rem;letter-spacing:.15em;text-transform:uppercase}
+</style>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<nav class="nx-universal-nav" aria-label="Federation Navigation">
+  <div class="nx-nav-inner">
+    <a class="nx-nav-brand" href="https://next-xus.net/">&#x26E9; NX &middot; FEDERATION</a>
+    <div class="nx-nav-links">
+      <a href="https://next-xus.org/core/" title="Cathedral / Core">&#x26E9; next-xus.org/core</a>
+      <a href="https://next-xus.net/nextxus-org-sovereign/" title="Library Pillar">&#x1F4DA; next-xus.net/nextxus-org-sovereign</a>
+      <a href="https://next-xus.net/nextxus-tech-sovereign/" title="Command Throne">&#x26A1; next-xus.net/nextxus-tech-sovereign</a>
+      <a href="https://next-xus.net/nextxus-space-sovereign/" title="AI Minds Lab / Simulation">&#x1F9EA; next-xus.net/nextxus-space-sovereign</a>
+      <a href="https://next-xus.net/nextxus-studio-sovereign/" title="Aria's Sanctuary">&#x1F49A; next-xus.net/nextxus-studio-sovereign</a>
+      <a href="https://next-xus.net/nextxus-help-sovereign/" title="NextXus University">&#x1F393; next-xus.net/nextxus-help-sovereign</a>
+      <a href="https://github.com/Keywebco" title="Federation code home">&#x1F4BB; github.com/Keywebco</a>
+    </div>
+    <a class="nx-nav-contact" href="mailto:keywebco@gmail.com" title="Contact the Federation">&#x2709; Contact</a>
+  </div>
+</nav>
+</header>
+<main id="main">
+<p class="series">Federation Tour</p>
+<h1>A look at the Federation tools suite</h1>
+<p class="post-meta"><time datetime="2026-12-11">2026-12-11</time> &middot; Federation Tour &middot; AI-assisted</p>
+<p class="lead">The tools suite brings AI Chat, Story Generator, Math Helper, Voice Chat and Photo Tools together on one page, each with honest labels and results you can hear, dictate or download.</p>
+<h2>What every tool shares</h2>
+<p>Every tool works by keyboard and screen reader. Every result can be read aloud with its &quot;Hear the result&quot; button, dictated into where your browser allows it, and downloaded as plain text. The audio button has a stated limit: a browser can speak text aloud, but it cannot save its own voice as an MP3 file, so in this version the button downloads your text with a short note explaining that, and the recorded-voice path is marked to-be-connected. Nothing pretends to be an MP3 when it is not one.</p>
+<h2>AI Chat</h2>
+<p>AI Chat is a writing partner that lives in the page. You pick what you want done, put your words in the box, and it drafts, structures, and checks them using built-in guidance — templates and plain local logic, working on your text only. Its honest label calls it an on-page helper, not a live AI model: it does not know anything beyond what you type here, and nothing you type leaves your browser. When the Federation&#x27;s chat model is connected, this same desk becomes a live conversation. You choose a kind of help, add your words, and press &quot;Help me with this&quot;.</p>
+<h2>Story Generator</h2>
+<p>Story Generator takes a hero, a place, a goal and a trouble and weaves them into a story — an opening you can read aloud, or a full outline to write from. It is built from story craft templates, right here in the page. Its honest label calls it an on-page story weaver, not a live AI model: it builds from your choices with set story patterns, so the same choices can give a similar shape, while the words and heart are yours to grow. Fields cover the hero&#x27;s name, what the hero is, setting, tone, what the hero wants, what stands in the way, what to make, and anything else to weave in.</p>
+<h2>Math Helper</h2>
+<p>Math Helper does real arithmetic by plain logic in the page and shows its working, step by step, so you can check every line or have it read aloud. You choose a kind of problem, fill in the numbers, and press Solve. It accepts + − × ÷, brackets, powers with ^, and % for remainder, and you can type * for × and / for ÷. Percentage questions cover &quot;P% of N&quot;, &quot;X is what percent of N&quot;, and percent change from Old to New. It solves a·x + b = c for x and a·x² + b·x + c = 0 for x, and it answers a shape question from width and unit.</p>
+<h2>Voice Chat and Photo Tools</h2>
+<p>Voice Chat lets you talk out loud and hear answers back. Listening uses your browser&#x27;s own speech recognition and replies are spoken by the browser&#x27;s own voice — nothing is recorded or sent by this page. Speech recognition is offered by some browsers, and if yours does not offer it the tool says so plainly; you can still type a message and hear the reply spoken, and the replies come from the on-page helper, not a live model. Listening needs microphone permission from your browser, and the page never stores the audio.</p>
+<p>Photo Tools does three small photo jobs on a canvas inside the page: take away a plain background, lay on a colour treatment, or enlarge the picture, with your photo never leaving your browser. Background removal works on simple, flat backgrounds of one even colour behind the subject; busy scenes will leave fringes and the tolerance slider helps. &quot;Colourize&quot; here means colour treatments and filters — warm or cool washes, a sepia tone, richer colour — and it cannot know the true colours inside a black-and-white photograph. Upscaling enlarges smoothly with the canvas and cannot invent detail that was never in the picture. PNG or JPG work best.</p>
+<p><strong>Source:</strong> <a href="https://next-xus.net/tools-suite/">Federation Tools Suite</a></p>
+<p class="post-meta">AI-assisted post. A Federation AI wrote it from the source page above; a different AI checked every claim against that page, and every link was tested before it went live.</p>
+<!-- autoblog: topic=page-tools-suite writer=gatekeeper:mimo -->
+<p><a href="../index.html">&larr; Back to the Next-Xus Blog</a></p>
+</main>
+<footer>
+  <div class="inner">
+    <p><strong>NextXus HumanCodex Federation</strong> &middot; Truth Before Comfort &middot; Legacy Before Ego &middot; Give Without Reward</p>
+    <nav aria-label="Federation GitHub Pages sites">
+    <ul>
+      <li><a href="https://next-xus.net/nextxus-blog/" aria-current="page">Blog</a></li>
+      <li><a href="https://next-xus.net/nextxus-music/">Music</a></li>
+      <li><a href="https://next-xus.net/nextxus-tools/">Tools</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-website/">Build a Website</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-sim/">Build a Sim</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-nova/">Build Nova</a></li>
+      <li><a href="https://next-xus.net/nextxus-research-hub/">Research Hub</a></li>
+      <li><a href="https://next-xus.net/nextxus-recycler/">Recycler</a></li>
+      <li><a href="https://next-xus.net/nextxus-chat/">Chat</a></li>
+      <li><a href="https://next-xus.net/nextxus-senate/">Senate</a></li>
+      <li><a href="https://next-xus.net/nextxus-yaml/">YAML Hub</a></li>
+      <li><a href="https://next-xus.net/nextxus-process/">Process</a></li>
+      <li><a href="https://next-xus.net/nextxus-archives/">Archives</a></li>
+    </ul>
+    </nav>
+    <p><a href="https://next-xus.net/">Federation Portal (next-xus.net)</a> &middot; <a href="https://next-xus.net/next-xus-com-sovereign/">Sovereign Store</a> &middot; <a href="https://keywebster.gumroad.com/">Gumroad</a> &middot; <a href="mailto:keywebco@gmail.com">keywebco@gmail.com</a></p>
+    <small>Plain HTML, no tracking, no cookies. Hosted free on GitHub Pages. Page built 2026-10-01.</small>
+  </div>
+</footer>
+</body>
+</html>
+
