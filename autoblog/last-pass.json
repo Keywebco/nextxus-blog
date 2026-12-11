@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-11-star-clocks-of-ancient-egypt",
- "title": "Star Clocks of Ancient Egypt",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-11-star-clocks-of-ancient-egypt.html",
- "topic": "lib-0687",
- "source": "https://next-xus.org/library/#0687",
+ "slug": "2026-12-11-the-book-of-hate-a-plain-account-of-mein-kampf-s-history",
+ "title": "The Book of Hate: A Plain Account of Mein Kampf's History",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-11-the-book-of-hate-a-plain-account-of-mein-kampf-s-history.html",
+ "topic": "lib-3432",
+ "source": "https://next-xus.org/library/#3432",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 260,
+ "words": 403,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
