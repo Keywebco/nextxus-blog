@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 11 Dec 2026 06:50:35 +0000</lastBuildDate>
+  <lastBuildDate>Fri, 11 Dec 2026 09:28:07 +0000</lastBuildDate>
+  <item>
+    <title>Star Clocks of Ancient Egypt</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-11-star-clocks-of-ancient-egypt.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-11-star-clocks-of-ancient-egypt.html</guid>
+    <pubDate>Fri, 11 Dec 2026 09:28:07 +0000</pubDate>
+    <description>Egyptian decans, coffin star tables, and the twelve hour night shaped our twenty four hour day.</description>
+  </item>
   <item>
     <title>A look at the Federation tools suite</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-11-a-look-at-the-federation-tools-suite.html</link>
