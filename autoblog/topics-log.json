@@ -20,6 +20,13 @@
    "date": "2026-12-11",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-3432",
+   "slug": "2026-12-11-the-book-of-hate-a-plain-account-of-mein-kampf-s-history",
+   "date": "2026-12-11",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
