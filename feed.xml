@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 12 Dec 2026 09:57:08 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 12 Dec 2026 12:30:30 +0000</lastBuildDate>
+  <item>
+    <title>The Atom Gets an Address</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-12-the-atom-gets-an-address.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-12-the-atom-gets-an-address.html</guid>
+    <pubDate>Sat, 12 Dec 2026 12:30:30 +0000</pubDate>
+    <description>Bohr gave electrons only certain allowed orbits, explaining hydrogen&#x27;s lines and changing physics despite clear limits.</description>
+  </item>
   <item>
     <title>The Electronic Brain: ENIAC and Its History</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-12-the-electronic-brain-eniac-and-its-history.html</link>
