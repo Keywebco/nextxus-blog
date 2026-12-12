@@ -34,6 +34,13 @@
    "date": "2026-12-12",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-3593",
+   "slug": "2026-12-12-the-electronic-brain-eniac-and-its-history",
+   "date": "2026-12-12",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
