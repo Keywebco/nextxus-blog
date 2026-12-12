@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 12 Dec 2026 06:48:25 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 12 Dec 2026 09:57:08 +0000</lastBuildDate>
+  <item>
+    <title>The Electronic Brain: ENIAC and Its History</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-12-the-electronic-brain-eniac-and-its-history.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-12-the-electronic-brain-eniac-and-its-history.html</guid>
+    <pubDate>Sat, 12 Dec 2026 09:57:08 +0000</pubDate>
+    <description>ENIAC, built for the Army, proved large-scale electronic computing practical and was called a giant electronic brain by newspapers.</description>
+  </item>
   <item>
     <title>The Cathedral Core and the Truth Gate</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-12-the-cathedral-core-and-the-truth-gate.html</link>

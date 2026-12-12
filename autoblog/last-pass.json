@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-12-the-cathedral-core-and-the-truth-gate",
- "title": "The Cathedral Core and the Truth Gate",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-12-the-cathedral-core-and-the-truth-gate.html",
- "topic": "page-core",
- "source": "https://next-xus.org/core/",
+ "slug": "2026-12-12-the-electronic-brain-eniac-and-its-history",
+ "title": "The Electronic Brain: ENIAC and Its History",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-12-the-electronic-brain-eniac-and-its-history.html",
+ "topic": "lib-3593",
+ "source": "https://next-xus.org/library/#3593",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 406,
+ "words": 404,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
