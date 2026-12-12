@@ -41,6 +41,13 @@
    "date": "2026-12-12",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-3317",
+   "slug": "2026-12-12-the-atom-gets-an-address",
+   "date": "2026-12-12",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
