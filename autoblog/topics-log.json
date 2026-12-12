@@ -27,6 +27,13 @@
    "date": "2026-12-11",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "page-core",
+   "slug": "2026-12-12-the-cathedral-core-and-the-truth-gate",
+   "date": "2026-12-12",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
