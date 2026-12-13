@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Sun, 13 Dec 2026 05:24:51 +0000</lastBuildDate>
+  <lastBuildDate>Sun, 13 Dec 2026 07:45:53 +0000</lastBuildDate>
+  <item>
+    <title>Women Take the Field</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-13-women-take-the-field.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-13-women-take-the-field.html</guid>
+    <pubDate>Sun, 13 Dec 2026 07:45:53 +0000</pubDate>
+    <description>Women first competed at the nineteen hundred Paris Games, and their inclusion grew slowly over the following decades.</description>
+  </item>
   <item>
     <title>The free API stack that powers the Federation</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-12-the-free-api-stack-that-powers-the-federation.html</link>

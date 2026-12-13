@@ -55,6 +55,13 @@
    "date": "2026-12-12",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-3248",
+   "slug": "2026-12-13-women-take-the-field",
+   "date": "2026-12-13",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
