@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-12-the-atom-gets-an-address",
- "title": "The Atom Gets an Address",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-12-the-atom-gets-an-address.html",
- "topic": "lib-3317",
- "source": "https://next-xus.org/library/#3317",
+ "slug": "2026-12-12-the-free-api-stack-that-powers-the-federation",
+ "title": "The free API stack that powers the Federation",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-12-the-free-api-stack-that-powers-the-federation.html",
+ "topic": "page-research-hub",
+ "source": "https://next-xus.net/nextxus-research-hub/",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 404,
+ "words": 329,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }

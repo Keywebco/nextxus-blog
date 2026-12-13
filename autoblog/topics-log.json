@@ -48,6 +48,13 @@
    "date": "2026-12-12",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "page-research-hub",
+   "slug": "2026-12-12-the-free-api-stack-that-powers-the-federation",
+   "date": "2026-12-12",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
