@@ -62,6 +62,13 @@
    "date": "2026-12-13",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-2146",
+   "slug": "2026-12-13-the-pope-comes-home",
+   "date": "2026-12-13",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }

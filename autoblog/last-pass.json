@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-13-women-take-the-field",
- "title": "Women Take the Field",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-13-women-take-the-field.html",
- "topic": "lib-3248",
- "source": "https://next-xus.org/library/#3248",
+ "slug": "2026-12-13-the-pope-comes-home",
+ "title": "The Pope Comes Home",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-13-the-pope-comes-home.html",
+ "topic": "lib-2146",
+ "source": "https://next-xus.org/library/#2146",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 420,
+ "words": 379,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
