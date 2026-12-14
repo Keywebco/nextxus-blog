@@ -69,6 +69,13 @@
    "date": "2026-12-13",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-2401",
+   "slug": "2026-12-14-the-catholic-restoration-under-mary-tudor",
+   "date": "2026-12-14",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
