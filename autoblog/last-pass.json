@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-14-the-catholic-restoration-under-mary-tudor",
- "title": "The Catholic Restoration Under Mary Tudor",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-14-the-catholic-restoration-under-mary-tudor.html",
- "topic": "lib-2401",
- "source": "https://next-xus.org/library/#2401",
+ "slug": "2026-12-14-tiepolo-is-born",
+ "title": "Tiepolo Is Born",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-14-tiepolo-is-born.html",
+ "topic": "lib-2686",
+ "source": "https://next-xus.org/library/#2686",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 411,
+ "words": 395,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
