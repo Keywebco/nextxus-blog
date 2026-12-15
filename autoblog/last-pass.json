@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-15-the-teenage-sun-priest-emperor",
- "title": "The Teenage Sun-Priest Emperor",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-15-the-teenage-sun-priest-emperor.html",
- "topic": "lib-1485",
- "source": "https://next-xus.org/library/#1485",
+ "slug": "2026-12-15-susa-city-of-the-gods",
+ "title": "Susa, City of the Gods",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-15-susa-city-of-the-gods.html",
+ "topic": "lib-0685",
+ "source": "https://next-xus.org/library/#0685",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 258,
+ "words": 261,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
