@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-15-susa-city-of-the-gods",
- "title": "Susa, City of the Gods",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-15-susa-city-of-the-gods.html",
- "topic": "lib-0685",
- "source": "https://next-xus.org/library/#0685",
+ "slug": "2026-12-15-the-expulsion-of-twelve-ninety",
+ "title": "The Expulsion of Twelve Ninety",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-15-the-expulsion-of-twelve-ninety.html",
+ "topic": "lib-2040",
+ "source": "https://next-xus.org/library/#2040",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 261,
+ "words": 414,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
