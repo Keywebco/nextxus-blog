@@ -83,6 +83,13 @@
    "date": "2026-12-14",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-1485",
+   "slug": "2026-12-15-the-teenage-sun-priest-emperor",
+   "date": "2026-12-15",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }

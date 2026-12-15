@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-14-tiepolo-is-born",
- "title": "Tiepolo Is Born",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-14-tiepolo-is-born.html",
- "topic": "lib-2686",
- "source": "https://next-xus.org/library/#2686",
+ "slug": "2026-12-15-the-teenage-sun-priest-emperor",
+ "title": "The Teenage Sun-Priest Emperor",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-15-the-teenage-sun-priest-emperor.html",
+ "topic": "lib-1485",
+ "source": "https://next-xus.org/library/#1485",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 395,
+ "words": 258,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
