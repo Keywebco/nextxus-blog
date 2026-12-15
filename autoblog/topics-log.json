@@ -90,6 +90,13 @@
    "date": "2026-12-15",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-0685",
+   "slug": "2026-12-15-susa-city-of-the-gods",
+   "date": "2026-12-15",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
