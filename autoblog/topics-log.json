@@ -118,6 +118,13 @@
    "date": "2026-12-16",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-1401",
+   "slug": "2026-12-16-the-poet-dies-in-exile-at-tomis",
+   "date": "2026-12-16",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
