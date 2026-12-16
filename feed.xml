@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Wed, 16 Dec 2026 08:50:48 +0000</lastBuildDate>
+  <lastBuildDate>Wed, 16 Dec 2026 10:19:29 +0000</lastBuildDate>
+  <item>
+    <title>What the Federation tools directory offers</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-16-what-the-federation-tools-directory-offers.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-16-what-the-federation-tools-directory-offers.html</guid>
+    <pubDate>Wed, 16 Dec 2026 10:19:29 +0000</pubDate>
+    <description>Every free browser tool in one directory, with a search box covering the Federation&#x27;s own sites, guides, music, and more.</description>
+  </item>
   <item>
     <title>The Galactic Library: 4,300 Poems Through History</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-16-the-galactic-library-4-300-poems-through-history.html</link>
