@@ -111,6 +111,13 @@
    "date": "2026-12-16",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "page-tools",
+   "slug": "2026-12-16-what-the-federation-tools-directory-offers",
+   "date": "2026-12-16",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
