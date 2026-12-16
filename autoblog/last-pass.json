@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-16-a-walk-in-nothing-leonov-s-spacewalk-of-1965",
- "title": "A Walk in Nothing: Leonov's Spacewalk of 1965",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-16-a-walk-in-nothing-leonov-s-spacewalk-of-1965.html",
- "topic": "lib-3722",
- "source": "https://next-xus.org/library/#3722",
+ "slug": "2026-12-16-the-galactic-library-4-300-poems-through-history",
+ "title": "The Galactic Library: 4,300 Poems Through History",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-16-the-galactic-library-4-300-poems-through-history.html",
+ "topic": "page-library",
+ "source": "https://next-xus.org/library/",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 393,
- "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\nnone"
+ "words": 523,
+ "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
