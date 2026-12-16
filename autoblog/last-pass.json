@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-16-what-the-federation-tools-directory-offers",
- "title": "What the Federation tools directory offers",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-16-what-the-federation-tools-directory-offers.html",
- "topic": "page-tools",
- "source": "https://next-xus.net/nextxus-tools/",
+ "slug": "2026-12-16-the-poet-dies-in-exile-at-tomis",
+ "title": "The Poet Dies in Exile at Tomis",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-16-the-poet-dies-in-exile-at-tomis.html",
+ "topic": "lib-1401",
+ "source": "https://next-xus.org/library/#1401",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 570,
- "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\nnone"
+ "words": 321,
+ "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
