@@ -125,6 +125,13 @@
    "date": "2026-12-16",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-2414",
+   "slug": "2026-12-16-the-joust-that-killed-a-king",
+   "date": "2026-12-16",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
