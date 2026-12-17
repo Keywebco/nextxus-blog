@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-16-how-the-federation-builds-and-runs",
- "title": "How the Federation Builds and Runs",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-16-how-the-federation-builds-and-runs.html",
- "topic": "page-process",
- "source": "https://next-xus.net/nextxus-process/",
+ "slug": "2026-12-17-what-the-federation-portal-offers",
+ "title": "What the Federation Portal Offers",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-17-what-the-federation-portal-offers.html",
+ "topic": "page-portal",
+ "source": "https://next-xus.net/",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 459,
+ "words": 230,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
