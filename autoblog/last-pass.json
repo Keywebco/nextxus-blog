@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-16-the-poet-dies-in-exile-at-tomis",
- "title": "The Poet Dies in Exile at Tomis",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-16-the-poet-dies-in-exile-at-tomis.html",
- "topic": "lib-1401",
- "source": "https://next-xus.org/library/#1401",
+ "slug": "2026-12-16-how-the-federation-builds-and-runs",
+ "title": "How the Federation Builds and Runs",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-16-how-the-federation-builds-and-runs.html",
+ "topic": "page-process",
+ "source": "https://next-xus.net/nextxus-process/",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 321,
+ "words": 459,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
