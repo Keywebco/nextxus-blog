@@ -153,6 +153,13 @@
    "date": "2026-12-17",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-0833",
+   "slug": "2026-12-18-iron-working-in-the-ganges-yamuna-doab",
+   "date": "2026-12-18",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
