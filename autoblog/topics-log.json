@@ -127,6 +127,13 @@
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   },
   {
+   "id": "lib-2414",
+   "slug": "2026-12-16-the-joust-that-killed-a-king",
+   "date": "2026-12-16",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
    "id": "page-process",
    "slug": "2026-12-16-how-the-federation-builds-and-runs",
    "date": "2026-12-16",
