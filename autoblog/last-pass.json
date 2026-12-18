@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-17-what-the-federation-portal-offers",
- "title": "What the Federation Portal Offers",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-17-what-the-federation-portal-offers.html",
- "topic": "page-portal",
- "source": "https://next-xus.net/",
+ "slug": "2026-12-17-the-mastaba-of-ti-at-north-saqqara",
+ "title": "The Mastaba of Ti at North Saqqara",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-17-the-mastaba-of-ti-at-north-saqqara.html",
+ "topic": "lib-0539",
+ "source": "https://next-xus.org/library/#0539",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 230,
+ "words": 347,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }

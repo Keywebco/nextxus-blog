@@ -146,6 +146,13 @@
    "date": "2026-12-17",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-0539",
+   "slug": "2026-12-17-the-mastaba-of-ti-at-north-saqqara",
+   "date": "2026-12-17",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
