@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-17-the-mastaba-of-ti-at-north-saqqara",
- "title": "The Mastaba of Ti at North Saqqara",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-17-the-mastaba-of-ti-at-north-saqqara.html",
- "topic": "lib-0539",
- "source": "https://next-xus.org/library/#0539",
+ "slug": "2026-12-18-iron-working-in-the-ganges-yamuna-doab",
+ "title": "Iron Working in the Ganges-Yamuna Doab",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-18-iron-working-in-the-ganges-yamuna-doab.html",
+ "topic": "lib-0833",
+ "source": "https://next-xus.org/library/#0833",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 347,
+ "words": 280,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
