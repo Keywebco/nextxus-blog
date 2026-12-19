@@ -167,6 +167,13 @@
    "date": "2026-12-18",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "page-iframe-pages",
+   "slug": "2026-12-18-how-the-iframe-pages-maker-builds-and-shares-a-page",
+   "date": "2026-12-18",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
