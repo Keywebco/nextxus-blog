@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 18 Dec 2026 22:28:33 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 19 Dec 2026 02:42:58 +0000</lastBuildDate>
+  <item>
+    <title>How the Iframe Pages Maker builds and shares a page</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-18-how-the-iframe-pages-maker-builds-and-shares-a-page.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-18-how-the-iframe-pages-maker-builds-and-shares-a-page.html</guid>
+    <pubDate>Sat, 19 Dec 2026 02:42:58 +0000</pubDate>
+    <description>Describe your page in three questions, try the live buttons, then embed, share, or download it in three forms.</description>
+  </item>
   <item>
     <title>The Poet of Lesbia</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-18-the-poet-of-lesbia.html</link>
