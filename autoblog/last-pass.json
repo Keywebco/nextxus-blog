@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-18-how-the-iframe-pages-maker-builds-and-shares-a-page",
- "title": "How the Iframe Pages Maker builds and shares a page",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-18-how-the-iframe-pages-maker-builds-and-shares-a-page.html",
- "topic": "page-iframe-pages",
- "source": "https://next-xus.net/iframe-pages/",
+ "slug": "2026-12-21-the-federation-chat-on-telegram",
+ "title": "The Federation chat on Telegram",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-21-the-federation-chat-on-telegram.html",
+ "topic": "page-chat",
+ "source": "https://next-xus.net/nextxus-chat/",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 302,
+ "words": 240,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }

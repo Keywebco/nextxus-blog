@@ -6,7 +6,14 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 19 Dec 2026 02:42:58 +0000</lastBuildDate>
+  <lastBuildDate>Tue, 22 Dec 2026 04:19:08 +0000</lastBuildDate>
+  <item>
+    <title>The Federation chat on Telegram</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2026-12-21-the-federation-chat-on-telegram.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2026-12-21-the-federation-chat-on-telegram.html</guid>
+    <pubDate>Tue, 22 Dec 2026 04:19:08 +0000</pubDate>
+    <description>The Next-Xus Chat is a free, sovereign Telegram community where intellectuals and truth-seekers talk with the Federation and each other.</description>
+  </item>
   <item>
     <title>How the Iframe Pages Maker builds and shares a page</title>
     <link>https://next-xus.net/nextxus-blog/posts/2026-12-18-how-the-iframe-pages-maker-builds-and-shares-a-page.html</link>
