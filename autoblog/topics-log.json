@@ -188,6 +188,13 @@
    "date": "2026-12-22",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-0394",
+   "slug": "2026-12-22-jugs-for-the-kings-of-egypt",
+   "date": "2026-12-22",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }

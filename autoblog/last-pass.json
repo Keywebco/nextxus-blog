@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-22-the-silver-that-built-a-fleet",
- "title": "The Silver That Built a Fleet",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-22-the-silver-that-built-a-fleet.html",
- "topic": "lib-1055",
- "source": "https://next-xus.org/library/#1055",
+ "slug": "2026-12-22-jugs-for-the-kings-of-egypt",
+ "title": "Jugs for the Kings of Egypt",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-22-jugs-for-the-kings-of-egypt.html",
+ "topic": "lib-0394",
+ "source": "https://next-xus.org/library/#0394",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 219,
+ "words": 353,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
