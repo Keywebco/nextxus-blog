@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-22-inside-the-next-xus-store-21-books-tools-and-resources",
- "title": "Inside the Next-Xus store: 21 books, tools and resources",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-22-inside-the-next-xus-store-21-books-tools-and-resources.html",
- "topic": "page-store",
- "source": "https://next-xus.net/store.html",
+ "slug": "2026-12-23-the-hallelujah-that-shook-the-hall",
+ "title": "The Hallelujah That Shook the Hall",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-23-the-hallelujah-that-shook-the-hall.html",
+ "topic": "lib-2773",
+ "source": "https://next-xus.org/library/#2773",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 719,
+ "words": 393,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
