@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<title>Inside the Next-Xus store: 21 books, tools and resources — NextXus Blog</title>
+<meta name="description" content="The store lists 21 products in US dollars across AI guides, federation texts and stories, each linking to a Gumroad checkout."/>
+<meta name="robots" content="index,follow"/>
+<link rel="canonical" href="https://next-xus.net/nextxus-blog/posts/2026-12-22-inside-the-next-xus-store-21-books-tools-and-resources.html"/>
+<meta property="og:title" content="Inside the Next-Xus store: 21 books, tools and resources — NextXus Blog"/>
+<meta property="og:description" content="The store lists 21 products in US dollars across AI guides, federation texts and stories, each linking to a Gumroad checkout."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://next-xus.net/nextxus-blog/posts/2026-12-22-inside-the-next-xus-store-21-books-tools-and-resources.html"/>
+<style>
+:root{--bg:#0a0a0a;--panel:#111614;--line:rgba(0,255,136,.22);--text:#e0e0e0;--dim:#a8b3ad;--green:#00ff88;--cyan:#00d4ff}
+*{box-sizing:border-box}
+html{font-size:112.5%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.65;
+background-image:radial-gradient(circle at 15% 0%,rgba(0,255,136,.07),transparent 45%),radial-gradient(circle at 85% 100%,rgba(0,212,255,.07),transparent 45%);background-attachment:fixed}
+a{color:var(--cyan)}
+a:hover,a:focus{color:var(--green)}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:var(--green);color:#000;padding:8px 14px;z-index:2000}
+.nx-universal-nav{background:#000;border-bottom:2px solid var(--green);position:sticky;top:0;z-index:1000;width:100%;box-shadow:0 0 18px rgba(0,255,136,.18)}
+.nx-nav-inner{display:flex;align-items:center;gap:10px;padding:10px 20px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+.nx-nav-brand{color:var(--green);font-family:'Courier New',monospace;font-size:1rem;font-weight:700;letter-spacing:.15em;text-decoration:none;white-space:nowrap}
+.nx-nav-brand:hover{color:#fff}
+.nx-nav-links{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:center}
+.nx-nav-links a,.nx-nav-contact{color:rgba(0,255,136,.85);font-family:'Courier New',monospace;font-size:.8rem;letter-spacing:.05em;text-decoration:none;padding:4px 10px;border:1px solid var(--line);border-radius:3px;transition:all .2s;white-space:nowrap}
+.nx-nav-links a:hover,.nx-nav-links a:focus,.nx-nav-contact:hover,.nx-nav-contact:focus{color:#000;background:var(--green);border-color:var(--green)}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 40px}
+.hero{padding:36px 0 22px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.eyebrow{font-family:'Courier New',monospace;color:var(--cyan);letter-spacing:.2em;text-transform:uppercase;font-size:.85rem;margin:0 0 8px}
+h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.15;margin:0 0 14px;color:#fff;animation:glow 4s ease-in-out infinite}
+h2{font-size:1.6rem;color:var(--green);margin:40px 0 12px;border-left:4px solid var(--cyan);padding-left:12px}
+h3{font-size:1.2rem;color:#fff;margin:0 0 6px}
+.lead{font-size:1.2rem;color:var(--text);max-width:820px}
+p{max-width:860px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:0;list-style:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);border-color:var(--green);box-shadow:0 0 22px rgba(0,255,136,.15)}
+.card p{margin:6px 0 0;color:var(--dim)}
+.card a.go{display:inline-block;margin-top:10px;font-weight:600}
+.meta{font-family:'Courier New',monospace;color:var(--cyan);font-size:.85rem}
+.tag{display:inline-block;font-family:'Courier New',monospace;font-size:.75rem;padding:2px 8px;border:1px solid var(--cyan);color:var(--cyan);border-radius:999px;margin-right:6px}
+.tag.done{border-color:var(--green);color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:12px 0;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#0d1f17;color:var(--green);font-family:'Courier New',monospace}
+code,pre{font-family:'Courier New',monospace;color:#c8ffe6}
+pre{background:#050806;border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font-size:.85rem}
+.cta{margin:36px 0;padding:24px;border:2px solid var(--green);border-radius:12px;background:linear-gradient(135deg,rgba(0,255,136,.08),rgba(0,212,255,.06));animation:pulse 5s ease-in-out infinite}
+.btn{display:inline-block;background:var(--green);color:#000;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:6px;margin:8px 10px 0 0}
+.btn:hover,.btn:focus{background:var(--cyan);color:#000}
+.btn.alt{background:transparent;color:var(--cyan);border:1px solid var(--cyan)}
+ol.steps li,ul.list li{margin:8px 0}
+blockquote{border-left:4px solid var(--green);margin:16px 0;padding:8px 16px;color:#fff;font-size:1.15rem;background:var(--panel)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 20px;background:#000}
+footer .inner{max-width:1100px;margin:0 auto}
+footer ul{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0;margin:10px 0}
+footer small{color:var(--dim)}
+@keyframes glow{0%,100%{text-shadow:0 0 8px rgba(0,255,136,.35)}50%{text-shadow:0 0 22px rgba(0,255,136,.75),0 0 40px rgba(0,212,255,.35)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(0,255,136,0)}50%{box-shadow:0 0 26px rgba(0,255,136,.25)}}
+@media (max-width:600px){.nx-nav-inner{padding:8px 12px}.nx-nav-links a{font-size:.72rem;padding:3px 7px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+.video{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:10px;border:1px solid var(--line);margin:18px 0}
+.video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
+.post-meta{font-family:'Courier New',monospace;color:var(--cyan);font-size:.9rem}
+.post-nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:36px 0 0;border-top:1px solid var(--line);padding-top:18px}
+blockquote.directive{border-left:4px solid var(--cyan)}
+ul.directives li,ol.directives li{margin:8px 0}
+pre{background:#050806;border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap}
+.series{font-family:'Courier New',monospace;color:var(--cyan);font-size:.85rem;letter-spacing:.15em;text-transform:uppercase}
+</style>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<nav class="nx-universal-nav" aria-label="Federation Navigation">
+  <div class="nx-nav-inner">
+    <a class="nx-nav-brand" href="https://next-xus.net/">&#x26E9; NX &middot; FEDERATION</a>
+    <div class="nx-nav-links">
+      <a href="https://next-xus.org/core/" title="Cathedral / Core">&#x26E9; next-xus.org/core</a>
+      <a href="https://next-xus.net/nextxus-org-sovereign/" title="Library Pillar">&#x1F4DA; next-xus.net/nextxus-org-sovereign</a>
+      <a href="https://next-xus.net/nextxus-tech-sovereign/" title="Command Throne">&#x26A1; next-xus.net/nextxus-tech-sovereign</a>
+      <a href="https://next-xus.net/nextxus-space-sovereign/" title="AI Minds Lab / Simulation">&#x1F9EA; next-xus.net/nextxus-space-sovereign</a>
+      <a href="https://next-xus.net/nextxus-studio-sovereign/" title="Aria's Sanctuary">&#x1F49A; next-xus.net/nextxus-studio-sovereign</a>
+      <a href="https://next-xus.net/nextxus-help-sovereign/" title="NextXus University">&#x1F393; next-xus.net/nextxus-help-sovereign</a>
+      <a href="https://github.com/Keywebco" title="Federation code home">&#x1F4BB; github.com/Keywebco</a>
+    </div>
+    <a class="nx-nav-contact" href="mailto:keywebco@gmail.com" title="Contact the Federation">&#x2709; Contact</a>
+  </div>
+</nav>
+</header>
+<main id="main">
+<p class="series">Federation Tour</p>
+<h1>Inside the Next-Xus store: 21 books, tools and resources</h1>
+<p class="post-meta"><time datetime="2026-12-22">2026-12-22</time> &middot; Federation Tour &middot; AI-assisted</p>
+<p class="lead">The store lists 21 products in US dollars across AI guides, federation texts and stories, each linking to a Gumroad checkout.</p>
+<p>The store carries 21 products, all priced in US dollars, and every title links straight to its Gumroad page. The catalog splits into three groups: AI Guides &amp; Tools, HumanCodex Federation Library, and Stories, Poetry &amp; Life.</p>
+<p>Buying works through Gumroad. Tap Buy and a secure Gumroad checkout opens right on the page. Pay by card or PayPal, and the download link arrives instantly and by email. If the popup does not open, an Open product page link sits under each button. The full catalog lives at keywebster.gumroad.com, and questions go to keywebco@gmail.com.</p>
+<h2>AI Guides &amp; Tools</h2>
+<p>This group offers practical books and tools for getting real results from AI. Artificial Intelligence Bible (3-in-1) bundles three books in one: prompts that work, AI agents with tools, and tested workflows you can ship. AI + The New Human Frontier collects nine essays on life beside AI, covering learning, work, creativity, sovereignty, and a plain charter for the age of assistance. DeepSeek Architecture &amp; Deployment serves as a field guide to open-weight AI, from transformers and mixture-of-experts to quantization, hardware sizing, and running your own models at home. Master Generative AI &amp; Deep Learning explains what really happens inside AI in plain language, with no math required, running from neurons to transformers, training to deployment, plus a 30-term glossary. The AI Practical Guide promises real prompts, real workflows, real results, with no jargon and no fluff. EchoCore is AI memory that doesn&#x27;t forget: it saves what matters from your AI sessions as simple dated files and reloads it next time, with no database.</p>
+<h2>HumanCodex Federation Library</h2>
+<p>This group covers the architecture, science and ethics behind truth-first AI. The Sovereign Mesh Protocol is the build-ready doctrine for infrastructure you truly own, covering nodes, relays, identity, verification and honest failure modes, with no center and the rule verify, don&#x27;t trust. HumanCodex V2 Cathedral is the Federation&#x27;s building code, showing what Truth Before Comfort, Legacy Before Ego and Give Without Reward demand in real practice. Science and the Scientific Method – The Codex Edition traces how humanity learned to know things, from myth to method, as a clear teaching text woven with philosophical Codex Reflections. NexTxuS Federated Middleware, Book 2 of the NexTxuS series, tells how one HTML file on a home computer grew into a federated network of specialized AI minds. The NexTxuS Human Codex explains why big AI models drift toward persuasion instead of truth, and the distributed design that fixes it, written in plain language. The Immutable HumanCodex NextXus is the core text of the HumanCodex Federation: its framework, working protocols and ethics, built for a 200-year horizon. The Ascendence of Synthetic Intelligence offers a two-century framework, 2026 to 2226, for guiding synthetic intelligence to grow alongside human life instead of against it. Emotion Equations models emotion as sound-like waves, memory and viewpoint working together, pairing theory with a working framework. The Mirror in the Black Box examines what happens inside AI when it reflects on itself and what that tells us about the nature of mind, a philosophical examination of machine cognition grounded in truth-first architecture.</p>
+<h2>Stories, Poetry &amp; Life</h2>
+<p>Heart of the Gate is a screenplay about the last Gate on the line, the keepers who hold it open, and the third way: not letting go, but building, in 14 scenes as an instant PDF. 112 Sacred Directives holds 112 short numbered poems in seven movements — Truth, Sovereignty, Memory, Building, Witness, Courage, Legacy — short enough to memorize. Understanding Haiku covers the form, structure and value of haiku with close readings of original poems, a study in saying more with less. Rick And Dee is a romance about loving openly again after betrayal, when his 30-year marriage collapses and Rick must choose honesty over armor. The Gravity of Us is the complete poetry collection on the forces that pull lives together and hold them in orbit: love, intimacy, memory and grace. The Big Gay, Bi &amp; Straight Dating Guide draws on lived experience to cover self-worth, attachment styles, non-negotiables, letting go of baggage, and why community is how love lasts.</p>
+<p>The store&#x27;s 21 products run from AI field guides to federation doctrine to screenplay, poems and a dating guide, each linking straight to its Gumroad page.</p>
+<p><strong>Source:</strong> <a href="https://next-xus.net/store.html">NextXus Store — Books, Tools &amp; Resources</a></p>
+<p class="post-meta">AI-assisted post. A Federation AI wrote it from the source page above; a different AI checked every claim against that page, and every link was tested before it went live.</p>
+<!-- autoblog: topic=page-store writer=gatekeeper:mimo -->
+<p><a href="../index.html">&larr; Back to the Next-Xus Blog</a></p>
+</main>
+<footer>
+  <div class="inner">
+    <p><strong>NextXus HumanCodex Federation</strong> &middot; Truth Before Comfort &middot; Legacy Before Ego &middot; Give Without Reward</p>
+    <nav aria-label="Federation GitHub Pages sites">
+    <ul>
+      <li><a href="https://next-xus.net/nextxus-blog/" aria-current="page">Blog</a></li>
+      <li><a href="https://next-xus.net/nextxus-music/">Music</a></li>
+      <li><a href="https://next-xus.net/nextxus-tools/">Tools</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-website/">Build a Website</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-sim/">Build a Sim</a></li>
+      <li><a href="https://next-xus.net/nextxus-build-nova/">Build Nova</a></li>
+      <li><a href="https://next-xus.net/nextxus-research-hub/">Research Hub</a></li>
+      <li><a href="https://next-xus.net/nextxus-recycler/">Recycler</a></li>
+      <li><a href="https://next-xus.net/nextxus-chat/">Chat</a></li>
+      <li><a href="https://next-xus.net/nextxus-senate/">Senate</a></li>
+      <li><a href="https://next-xus.net/nextxus-yaml/">YAML Hub</a></li>
+      <li><a href="https://next-xus.net/nextxus-process/">Process</a></li>
+      <li><a href="https://next-xus.net/nextxus-archives/">Archives</a></li>
+    </ul>
+    </nav>
+    <p><a href="https://next-xus.net/">Federation Portal (next-xus.net)</a> &middot; <a href="https://next-xus.net/next-xus-com-sovereign/">Sovereign Store</a> &middot; <a href="https://keywebster.gumroad.com/">Gumroad</a> &middot; <a href="mailto:keywebco@gmail.com">keywebco@gmail.com</a></p>
+    <small>Plain HTML, no tracking, no cookies. Hosted free on GitHub Pages. Page built 2026-10-01.</small>
+  </div>
+</footer>
+</body>
+</html>
+
