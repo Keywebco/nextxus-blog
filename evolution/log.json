@@ -1,0 +1,15 @@
+{
+  "posts": {
+    "look-up-in-december.html": {
+      "last_evolved": "2026-12-23",
+      "checks": [
+        {
+          "date": "2026-12-23",
+          "result": "rewrite proposed",
+          "model": "mimo",
+          "archive": "archive/evolution/look-up-in-december/2026-12-23.html"
+        }
+      ]
+    }
+  }
+}
