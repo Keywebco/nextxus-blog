@@ -99,6 +99,13 @@
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   },
   {
+   "id": "lib-2040",
+   "slug": "2026-12-15-the-expulsion-of-twelve-ninety",
+   "date": "2026-12-15",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
    "id": "lib-3722",
    "slug": "2026-12-16-a-walk-in-nothing-leonov-s-spacewalk-of-1965",
    "date": "2026-12-16",
