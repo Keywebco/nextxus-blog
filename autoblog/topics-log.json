@@ -216,6 +216,13 @@
    "date": "2026-12-23",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "page-build-website",
+   "slug": "2026-12-29-we-build-sovereign-websites-you-own-outright",
+   "date": "2026-12-29",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }

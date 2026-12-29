@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-23-the-hallelujah-that-shook-the-hall",
- "title": "The Hallelujah That Shook the Hall",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-23-the-hallelujah-that-shook-the-hall.html",
- "topic": "lib-2773",
- "source": "https://next-xus.org/library/#2773",
+ "slug": "2026-12-29-we-build-sovereign-websites-you-own-outright",
+ "title": "We Build Sovereign Websites You Own Outright",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-29-we-build-sovereign-websites-you-own-outright.html",
+ "topic": "page-build-website",
+ "source": "https://next-xus.net/nextxus-build-website/",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 393,
+ "words": 334,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
