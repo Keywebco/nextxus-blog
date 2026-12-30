@@ -230,6 +230,13 @@
    "date": "2026-12-29",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-2584",
+   "slug": "2026-12-29-milton-s-poems-of-1645-and-its-long-road-to-readers",
+   "date": "2026-12-29",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
