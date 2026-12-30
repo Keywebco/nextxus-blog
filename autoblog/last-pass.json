@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-29-we-build-sovereign-websites-you-own-outright",
- "title": "We Build Sovereign Websites You Own Outright",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-29-we-build-sovereign-websites-you-own-outright.html",
- "topic": "page-build-website",
- "source": "https://next-xus.net/nextxus-build-website/",
+ "slug": "2026-12-29-the-necklace-of-the-sea",
+ "title": "The Necklace of the Sea",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-29-the-necklace-of-the-sea.html",
+ "topic": "lib-0161",
+ "source": "https://next-xus.org/library/#0161",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 334,
+ "words": 388,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
