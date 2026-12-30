@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-29-milton-s-poems-of-1645-and-its-long-road-to-readers",
- "title": "Milton's Poems of 1645 and Its Long Road to Readers",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-29-milton-s-poems-of-1645-and-its-long-road-to-readers.html",
- "topic": "lib-2584",
- "source": "https://next-xus.org/library/#2584",
+ "slug": "2026-12-30-the-sibudu-bedding",
+ "title": "The Sibudu Bedding",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-30-the-sibudu-bedding.html",
+ "topic": "lib-0171",
+ "source": "https://next-xus.org/library/#0171",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 434,
+ "words": 355,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
