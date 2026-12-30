@@ -223,6 +223,13 @@
    "date": "2026-12-29",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-0161",
+   "slug": "2026-12-29-the-necklace-of-the-sea",
+   "date": "2026-12-29",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
