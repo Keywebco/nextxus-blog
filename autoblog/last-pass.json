@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-31-the-second-invasion-of-korea-retold-plainly",
- "title": "The Second Invasion of Korea, Retold Plainly",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-31-the-second-invasion-of-korea-retold-plainly.html",
- "topic": "lib-2485",
- "source": "https://next-xus.org/library/#2485",
+ "slug": "2026-12-31-agricola-s-northern-march-and-mons-graupius",
+ "title": "Agricola's Northern March and Mons Graupius",
+ "url": "https://next-xus.net/nextxus-blog/posts/2026-12-31-agricola-s-northern-march-and-mons-graupius.html",
+ "topic": "lib-1432",
+ "source": "https://next-xus.org/library/#1432",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 412,
+ "words": 272,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }

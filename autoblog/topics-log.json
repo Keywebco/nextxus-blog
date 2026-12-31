@@ -251,6 +251,13 @@
    "date": "2026-12-31",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-1432",
+   "slug": "2026-12-31-agricola-s-northern-march-and-mons-graupius",
+   "date": "2026-12-31",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
