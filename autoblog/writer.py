@@ -579,6 +579,13 @@ def quick_problems(title, summary, body, topic):
     if mor:
         out.append("Remove every reflective, moralising or generalizing sentence (no lessons, morals, 'it is easy to...', "
                    "'reminds us'); keep only sentences that restate the source. Found: " + "; ".join(mor[:8]))
+    count = word_count(body)
+    if count > MAX_WORDS:
+        plan = length_plan(topic)
+        out.append(f"The body is {count} words; the maximum is {MAX_WORDS}. Shorten it to about "
+                   f"{plan[2]} to {plan[3]} words by removing repetition and less important detail.")
+    if re.search(r"\b(grok|x\.ai)\b", body, re.I):
+        out.append("Remove every body sentence that mentions Grok or xAI.")
     if not ends_cleanly(body):
         out.append("The draft is cut off. It must end on a complete sentence.")
     return out
@@ -591,7 +598,7 @@ def repair_post(topic, title, summary, body, problems, writer_model):
     user = (
         f"TOPIC: {topic['label']}\nFix the DRAFT below. Problems found by the checker:\n- " + "\n- ".join(problems) + "\n"
         "Keep only what the SOURCE TEXT supports. Do not add numbers, dates, names or claims from outside the source. "
-        "Keep about 450 to 650 words, no links, no markdown except '## ' headings, and end on a complete sentence.\n"
+        f"Keep about {length_plan(topic)[2]} to {length_plan(topic)[3]} words, no links, no markdown except '## ' headings, and end on a complete sentence.\n"
         "Output EXACTLY this format:\nTITLE: <title>\nSUMMARY: <summary>\nBODY:\n<paragraphs>\n\n"
         f"DRAFT TITLE: {title}\nDRAFT SUMMARY: {summary}\nDRAFT BODY:\n{body}\n\nSOURCE TEXT:\n{src}"
     )
@@ -608,6 +615,132 @@ def repair_post(topic, title, summary, body, problems, writer_model):
     log(f"repair pass: {word_count(body)} -> {word_count(new_body)} words ({model})")
     return (m_t.group(1).strip().strip('"*# ') or title,
             (m_s.group(1).strip().strip('"* ') if m_s else summary) or summary, new_body, model)
+
+
+_DEPENDENT_START = re.compile(
+    r'["\u201c\u2018\']?(?:he|she|it|they|him|her|them|his|its|their|this|that|these|those|'
+    r'however|but|and|or|so|then|thus|therefore|also|later|afterward|afterwards|instead|'
+    r'such|both|neither|nor|yet|finally|subsequently|consequently)\b', re.I)
+_ABBREVIATION = re.compile(
+    r'(?:\b(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|No|Mt|Gen|Gov|Sen|Rep|Rev|Col|Capt|Lt)|'
+    r'\b[A-Z])\.$')
+
+
+def _sentences(text):
+    """Split one paragraph into complete sentences, keeping common abbreviations together."""
+    text = " ".join(text.split())
+    parts, start = [], 0
+    for m in re.finditer(r'[.!?]+["\u201d\u2019\')\]]*\s+', text):
+        nxt = text[m.end():m.end() + 1]
+        if not nxt or not (nxt.isupper() or nxt.isdigit() or nxt in '"\u201c('):
+            continue
+        part = text[start:m.end()].strip()
+        if _ABBREVIATION.search(part):
+            continue
+        parts.append(part)
+        start = m.end()
+    if text[start:].strip():
+        parts.append(text[start:].strip())
+    return parts
+
+
+def prune_draft(topic, title, summary, body):
+    """No-call fallback after the one repair pass. Delete whole body sentences
+    that carry unsupported numbers or Grok/xAI, and shorten an overlong body.
+    Never adds or rewrites text. The full gate, including two claim checkers,
+    still runs on the result."""
+    if not ends_cleanly(body):
+        return body  # do not hide a cut-off draft by deleting its ending
+    source = topic["source_text"][:SRC_CHECK_CAP]
+    date_ct = dt.datetime.now(CT).strftime("%Y-%m-%d")
+
+    def bad(text):
+        return bool(numbers_unsupported(text, source, date_ct)
+                    or re.search(r"\b(grok|x\.ai)\b", text, re.I))
+
+    blocks = []
+    for block in re.split(r"\n\s*\n", body.strip()):
+        block = block.strip()
+        if not block:
+            continue
+        heading, rest = None, block
+        if block.startswith("## "):
+            heading, _, rest = block.partition("\n")
+        blocks.append([heading, _sentences(rest) if rest.strip() else []])
+    original_words = word_count(body)
+
+    def render_blocks(bs):
+        out = []
+        for heading, sentences, emptied in bs:
+            if emptied:
+                continue
+            text = " ".join(sentences)
+            if heading is not None:
+                out.append(heading + ("\n" + text if text else ""))
+            elif text:
+                out.append(text)
+        return "\n\n".join(out)
+
+    def finish(new):
+        balanced_before = (body.count('"') % 2 == 0, body.count("\u201c") == body.count("\u201d"))
+        balanced_after = (new.count('"') % 2 == 0, new.count("\u201c") == new.count("\u201d"))
+        if any(a and not b for a, b in zip(balanced_before, balanced_after)):
+            return None
+        if word_count(new) < min_words_for(topic) or not ends_cleanly(new):
+            return None
+        return new
+
+    return_body = body
+    if bad(body):
+        # If the title or summary is itself unsupported, deleting body text
+        # cannot make the post pass; leave the draft for the gate to reject.
+        if not bad(f"{title}\n{summary}"):
+            kept, safe = [], True
+            deleted_previous = False
+            for heading, sentences in blocks:
+                new_heading = heading
+                if heading is not None and bad(heading):
+                    new_heading = None
+                new_sents = []
+                for sent in sentences:
+                    if bad(sent):
+                        deleted_previous = True
+                        continue
+                    if deleted_previous and _DEPENDENT_START.match(sent):
+                        safe = False
+                    deleted_previous = False
+                    new_sents.append(sent)
+                kept.append([new_heading, new_sents, bool(sentences) and not new_sents])
+            candidate = finish(render_blocks(kept)) if safe else None
+            if (candidate is not None and not bad(candidate)
+                    and original_words - word_count(candidate) <= max(1, int(original_words * 0.25))):
+                log(f"removed unsupported body text: {original_words} -> {word_count(candidate)} words")
+                return_body = candidate
+            else:
+                log("unsupported body text could not be removed safely; keeping the draft for the gate")
+
+    if word_count(return_body) > MAX_WORDS:
+        # Re-read the body in case unsupported sentences were removed above.
+        blocks = []
+        for block in re.split(r"\n\s*\n", return_body.strip()):
+            heading, rest = None, block.strip()
+            if rest.startswith("## "):
+                heading, _, rest = rest.partition("\n")
+            blocks.append([heading, _sentences(rest) if rest.strip() else []])
+        # Remove complete sentences from the end, preserving the opening.
+        items = [[h, list(ss), False] for h, ss in blocks]
+        while items and word_count(render_blocks(items)) > MAX_WORDS:
+            if not items[-1][1]:
+                items.pop()
+                continue
+            items[-1][1].pop()
+            if not items[-1][1]:
+                items.pop()
+        candidate = finish(render_blocks(items))
+        if candidate is not None and word_count(candidate) <= MAX_WORDS:
+            log(f"shortened overlong body: {word_count(return_body)} -> {word_count(candidate)} words")
+            return_body = candidate
+    return return_body
 
 
 def slugify(s):
@@ -1355,6 +1488,7 @@ def main():
                 log("deterministic problems, one repair pass: " + " | ".join(p[:140] for p in problems))
                 title, summ, body, writer_model = repair_post(topic, title, summ, body, problems, writer_model)
                 title, summ, body = (hyphenate_federation_name(x, src_all) for x in (title, summ, body))
+                body = prune_draft(topic, title, summ, body)
             slug = f"{date_ct}-{slugify(title)}"
             if (POSTS / f"{slug}.html").exists():
                 slug += f"-{now_utc.strftime('%H%M')}"
