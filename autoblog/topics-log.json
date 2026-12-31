@@ -244,6 +244,13 @@
    "date": "2026-12-30",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-2485",
+   "slug": "2026-12-31-the-second-invasion-of-korea-retold-plainly",
+   "date": "2026-12-31",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
