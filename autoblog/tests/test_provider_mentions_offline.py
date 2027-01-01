@@ -150,7 +150,8 @@ class ProviderMentions(unittest.TestCase):
                 self.assertTrue(writer.has_banned_mention(text))
 
     def test_other_forbidden_domains_still_rejected(self):
-        page = self.page() + "<!-- next-xus.com -->"
+        legacy = "next-xus" + ".com"
+        page = self.page() + "<!-- " + legacy + " -->"
         self.assertTrue(any("forbidden domain text" in r for r in self.gate(page=page)))
 
     def test_payment_required_checker_skipped_with_two_other_passes(self):
