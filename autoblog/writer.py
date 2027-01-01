@@ -52,6 +52,28 @@ FORBIDDEN_TEXT = [
     re.compile(r"keywebco\.github\.io", re.I),
     re.compile(r"emergentagent|onrender\.com", re.I),
 ]
+BANNED_MENTION = re.compile(r"\b(?:grok|x\.?ai)\b", re.I)
+
+
+def has_banned_mention(value):
+    """Match Grok, xAI and x.ai in text or nested metadata."""
+    if value is None:
+        return False
+    if isinstance(value, dict):
+        return any(has_banned_mention(k) or has_banned_mention(v) for k, v in value.items())
+    if isinstance(value, (list, tuple, set)):
+        return any(has_banned_mention(v) for v in value)
+    return bool(BANNED_MENTION.search(str(value)))
+
+
+def topic_metadata_mentions_banned_provider(topic):
+    """Check published topic metadata, not the unpublished source text."""
+    fields = ("id", "url", "description", "summary", "tags", "keywords", "categories",
+              "front_matter", "frontmatter", "metadata")
+    return (has_banned_mention(topic.get("source_title") or topic.get("label"))
+            or any(has_banned_mention(topic.get(k)) for k in fields))
+
+
 SECRETISH = re.compile(r"(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{30,})")
 # Public legacy site names that Roger ordered swapped to the four next-xus domains.
 # Applied to source text before the model sees it, so a draft does not copy them.
@@ -584,7 +606,9 @@ def quick_problems(title, summary, body, topic):
         plan = length_plan(topic)
         out.append(f"The body is {count} words; the maximum is {MAX_WORDS}. Shorten it to about "
                    f"{plan[2]} to {plan[3]} words by removing repetition and less important detail.")
-    if re.search(r"\b(grok|x\.ai)\b", body, re.I):
+    if has_banned_mention([title, summary]):
+        out.append("Remove every mention of Grok or xAI from the title, summary and body.")
+    elif BANNED_MENTION.search(body):
         out.append("Remove every body sentence that mentions Grok or xAI.")
     if not ends_cleanly(body):
         out.append("The draft is cut off. It must end on a complete sentence.")
@@ -656,7 +680,7 @@ def prune_draft(topic, title, summary, body):
 
     def bad(text):
         return bool(numbers_unsupported(text, source, date_ct)
-                    or re.search(r"\b(grok|x\.ai)\b", text, re.I))
+                    or BANNED_MENTION.search(text))
 
     blocks = []
     for block in re.split(r"\n\s*\n", body.strip()):
@@ -694,7 +718,7 @@ def prune_draft(topic, title, summary, body):
     if bad(body):
         # If the title or summary is itself unsupported, deleting body text
         # cannot make the post pass; leave the draft for the gate to reject.
-        if not bad(f"{title}\n{summary}"):
+        if not bad(f"{title}\n{summary}") and not topic_metadata_mentions_banned_provider(topic):
             kept, safe = [], True
             deleted_previous = False
             for heading, sentences in blocks:
@@ -1219,7 +1243,9 @@ def gate(page_html, title, summary, body, topic, writer_model):
         m = rx.search(page_html)
         if m:
             reasons.append(f"forbidden domain text: {m.group(0)}")
-    if re.search(r"\b(grok|x\.ai)\b", body, re.I):
+    # The rendered page includes the title, description, tags and any front matter.
+    if (has_banned_mention([title, summary, body, page_html, html.unescape(page_html)])
+            or topic_metadata_mentions_banned_provider(topic)):
         reasons.append("mentions Grok/xAI")
     if re.search(r"\b(the|this) source\b", f"{title} {summary} {body}", re.I):
         reasons.append("draft talks about 'the source' instead of the subject")
