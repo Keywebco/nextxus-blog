@@ -258,6 +258,13 @@
    "date": "2026-12-31",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "page-senate",
+   "slug": "2026-12-31-how-the-federation-senate-governs-next-xus",
+   "date": "2026-12-31",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
