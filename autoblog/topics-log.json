@@ -272,6 +272,13 @@
    "date": "2027-01-01",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-2231",
+   "slug": "2027-01-01-leonardo-da-vinci-birth-family-and-an-open-question",
+   "date": "2027-01-01",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
