@@ -1,11 +1,11 @@
 {
- "slug": "2026-12-31-how-the-federation-senate-governs-next-xus",
- "title": "How the Federation Senate governs Next-Xus",
- "url": "https://next-xus.net/nextxus-blog/posts/2026-12-31-how-the-federation-senate-governs-next-xus.html",
- "topic": "page-senate",
- "source": "https://next-xus.net/nextxus-senate/",
+ "slug": "2027-01-01-the-inca-leave-their-valley",
+ "title": "The Inca Leave Their Valley",
+ "url": "https://next-xus.net/nextxus-blog/posts/2027-01-01-the-inca-leave-their-valley.html",
+ "topic": "lib-2118",
+ "source": "https://next-xus.org/library/#2118",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 317,
- "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: FAIL\nUNSUPPORTED:\n- \"Next-Xus\" (spelling of Federation name; source uses \"NextXus\" without hyphen)"
+ "words": 401,
+ "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }

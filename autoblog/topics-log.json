@@ -265,6 +265,13 @@
    "date": "2026-12-31",
    "writer": "gatekeeper:mimo",
    "checker": "gatekeeper:gemini+gatekeeper:openrouter"
+  },
+  {
+   "id": "lib-2118",
+   "slug": "2027-01-01-the-inca-leave-their-valley",
+   "date": "2027-01-01",
+   "writer": "gatekeeper:mimo",
+   "checker": "gatekeeper:gemini+gatekeeper:openrouter"
   }
  ]
 }
