@@ -1,11 +1,11 @@
 {
- "slug": "2027-01-01-the-inca-leave-their-valley",
- "title": "The Inca Leave Their Valley",
- "url": "https://next-xus.net/nextxus-blog/posts/2027-01-01-the-inca-leave-their-valley.html",
- "topic": "lib-2118",
- "source": "https://next-xus.org/library/#2118",
+ "slug": "2027-01-01-leonardo-da-vinci-birth-family-and-an-open-question",
+ "title": "Leonardo da Vinci: birth, family, and an open question",
+ "url": "https://next-xus.net/nextxus-blog/posts/2027-01-01-leonardo-da-vinci-birth-family-and-an-open-question.html",
+ "topic": "lib-2231",
+ "source": "https://next-xus.org/library/#2231",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 401,
+ "words": 391,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }
