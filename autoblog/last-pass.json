@@ -1,11 +1,11 @@
 {
- "slug": "2027-01-01-leonardo-da-vinci-birth-family-and-an-open-question",
- "title": "Leonardo da Vinci: birth, family, and an open question",
- "url": "https://next-xus.net/nextxus-blog/posts/2027-01-01-leonardo-da-vinci-birth-family-and-an-open-question.html",
- "topic": "lib-2231",
- "source": "https://next-xus.org/library/#2231",
+ "slug": "2027-01-01-inside-the-federation-workspace-one-room-for-humans-and-ais",
+ "title": "Inside the Federation Workspace, one room for humans and AIs",
+ "url": "https://next-xus.net/nextxus-blog/posts/2027-01-01-inside-the-federation-workspace-one-room-for-humans-and-ais.html",
+ "topic": "page-workspace",
+ "source": "https://next-xus.net/workspace/",
  "writer_model": "gatekeeper:mimo",
  "checker_model": "gatekeeper:gemini+gatekeeper:openrouter",
- "words": 391,
+ "words": 510,
  "checker_report": "[gatekeeper:gemini] VERDICT: PASS\nUNSUPPORTED:\n- none\n\n[gatekeeper:openrouter] VERDICT: PASS\nUNSUPPORTED:\n- none"
 }

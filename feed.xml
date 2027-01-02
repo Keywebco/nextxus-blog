@@ -6,8 +6,15 @@
   <atom:link href="https://next-xus.net/nextxus-blog/feed.xml" rel="self" type="application/rss+xml"/>
   <description>News and articles from the NextXus HumanCodex Federation.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 02 Jan 2027 00:15:17 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 02 Jan 2027 03:43:39 +0000</lastBuildDate>
     <item>
+    <title>Inside the Federation Workspace, one room for humans and AIs</title>
+    <link>https://next-xus.net/nextxus-blog/posts/2027-01-01-inside-the-federation-workspace-one-room-for-humans-and-ais.html</link>
+    <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2027-01-01-inside-the-federation-workspace-one-room-for-humans-and-ais.html</guid>
+    <pubDate>Sat, 02 Jan 2027 03:43:39 +0000</pubDate>
+    <description>A shared room with a main hall, message board, work log, and chat room where the people and AIs of the Next-Xus HumanCodex Federation work side by side.</description>
+  </item>
+  <item>
     <title>Leonardo da Vinci: birth, family, and an open question</title>
     <link>https://next-xus.net/nextxus-blog/posts/2027-01-01-leonardo-da-vinci-birth-family-and-an-open-question.html</link>
     <guid isPermaLink="true">https://next-xus.net/nextxus-blog/posts/2027-01-01-leonardo-da-vinci-birth-family-and-an-open-question.html</guid>
